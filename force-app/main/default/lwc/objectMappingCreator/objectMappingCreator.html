@@ -1,19 +1,23 @@
 <template>
   <lightning-card>
     <div class="slds-p-around_medium">
-      <template if:true={loadError}>
+      <template lwc:if={loadError}>
         <div class="slds-text-color_error slds-m-bottom_small">{loadError}</div>
       </template>
 
-      <template if:true={hasBoundaryApplication}>
-        <p class="slds-text-body_small slds-text-color_weak slds-m-bottom_medium">
-          <template if:true={isEditMode}>Boundary Application:</template>
-          <template if:false={isEditMode}>Creating this mapping under Boundary Application:</template>
+      <template lwc:if={hasBoundaryApplication}>
+        <p
+          class="slds-text-body_small slds-text-color_weak slds-m-bottom_medium"
+        >
+          <template lwc:if={isEditMode}>Boundary Application:</template>
+          <template lwc:else
+            >Creating this mapping under Boundary Application:</template
+          >
           <strong>{boundaryApplicationName}</strong>
         </p>
       </template>
 
-      <template if:true={showBoundaryApplicationPicker}>
+      <template lwc:if={showBoundaryApplicationPicker}>
         <div class="slds-m-bottom_medium">
           <c-schema-option-picker
             label="Boundary Application"
@@ -26,7 +30,7 @@
         </div>
       </template>
 
-      <template if:true={showObjectPicker}>
+      <template lwc:if={showObjectPicker}>
         <div class="slds-m-bottom_medium">
           <c-schema-option-picker
             label="Salesforce Object"
@@ -39,13 +43,15 @@
         </div>
       </template>
 
-      <template if:true={isEditMode}>
-        <p class="slds-text-body_small slds-text-color_weak slds-m-bottom_medium">
+      <template lwc:if={isEditMode}>
+        <p
+          class="slds-text-body_small slds-text-color_weak slds-m-bottom_medium"
+        >
           Salesforce Object: <strong>{selectedObjectApiName}</strong>
         </p>
       </template>
 
-      <template if:true={selectedObjectApiName}>
+      <template lwc:if={selectedObjectApiName}>
         <div class="slds-m-bottom_medium">
           <lightning-dual-listbox
             name="fields"
@@ -96,7 +102,11 @@
     </div>
 
     <div slot="footer" class="slds-align_absolute-center">
-      <lightning-button label="Cancel" onclick={handleCancel} class="slds-m-right_x-small"></lightning-button>
+      <lightning-button
+        label="Cancel"
+        onclick={handleCancel}
+        class="slds-m-right_x-small"
+      ></lightning-button>
       <lightning-button
         label="Save"
         variant="brand"

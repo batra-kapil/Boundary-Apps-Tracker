@@ -1,147 +1,252 @@
 /**
  * Shared query logic for looking up which Boundary Applications are connected to a given
- * Salesforce object or field. Both the BoundaryImpactService Agentforce/Flow action and the
- * BoundaryImpactController Lightning component controller call into this class so the two
- * entry points can never disagree about which records count as "connected".
+ * Salesforce object or field. The BoundaryImpactService Agentforce/Flow action, the
+ * BoundaryImpactMcpResource REST endpoint, the BoundaryImpactController Lightning component
+ * controller all call into this class, so every entry point agrees
+ * about which records count as "connected".
  */
 public with sharing class BoundaryImpactQueryService {
-    /**
-     * Finds every Object Mapping (and, when a field is specified, Field Mapping) that connects
-     * a Boundary Application to the given Salesforce object or field.
-     *
-     * When fieldApiName is blank, every Object Mapping for the object is returned, one row per
-     * mapping, without field-level detail. When fieldApiName is populated, only Object Mappings
-     * that have at least one matching Field Mapping child are returned, one row per matching
-     * Field Mapping, with the field-level detail populated.
-     *
-     * @param objectApiName the API name of the Salesforce object to look up, e.g. Account
-     * @param fieldApiName the API name of the field to look up, or blank for an object-level check
-     * @return one BoundaryMappingRow per matching Object Mapping or Field Mapping record
-     */
-    public static List<BoundaryMappingRow> findBoundaryMappings(String objectApiName, String fieldApiName) {
-        List<BoundaryMappingRow> rows = new List<BoundaryMappingRow>();
+  /**
+   * Finds every Object Mapping (and, when a field is specified, Field Mapping) that connects
+   * a Boundary Application to the given Salesforce object or field.
+   *
+   * When fieldApiName is blank, every Object Mapping for the object is returned, one row per
+   * mapping, without field-level detail. When fieldApiName is populated, only Object Mappings
+   * that have at least one matching Field Mapping child are returned, one row per matching
+   * Field Mapping, with the field-level detail populated. Matching ignores case.
+   *
+   * @param objectApiName the API name of the Salesforce object to look up, e.g. Account
+   * @param fieldApiName the API name of the field to look up, or blank for an object-level check
+   * @return one BoundaryMappingRow per matching Object Mapping or Field Mapping record
+   */
+  public static List<BoundaryMappingRow> findBoundaryMappings(
+    String objectApiName,
+    String fieldApiName
+  ) {
+    return findBoundaryMappings(
+      new List<ImpactRequest>{ new ImpactRequest(objectApiName, fieldApiName) }
+    )[0];
+  }
 
-        if (String.isBlank(objectApiName)) {
-            return rows;
-        }
-
-        if (String.isBlank(fieldApiName)) {
-            for (Object_Mapping__c mapping : [
-                SELECT Id, Object_API_Name__c, Sync_Frequency__c, Last_Validated_Date__c,
-                       Boundary_Application__c, Boundary_Application__r.Name,
-                       Boundary_Application__r.Application_Type__c,
-                       Boundary_Application__r.Integration_Pattern__c,
-                       Boundary_Application__r.Direction__c,
-                       Boundary_Application__r.Criticality__c,
-                       Boundary_Application__r.Status__c,
-                       Boundary_Application__r.Documentation_Link__c,
-                       Boundary_Application__r.Critical_External_Id_Dependent__c,
-                       Boundary_Application__r.Technical_Owner__r.Name,
-                       Boundary_Application__r.Technical_Owner__r.Email,
-                       Boundary_Application__r.Business_Owner__r.Name,
-                       Boundary_Application__r.Business_Owner__r.Email
-                FROM Object_Mapping__c
-                WHERE Object_API_Name__c = :objectApiName
-                WITH USER_MODE
-            ]) {
-                rows.add(toRow(mapping, null));
-            }
-        } else {
-            for (Object_Mapping__c mapping : [
-                SELECT Id, Object_API_Name__c, Sync_Frequency__c, Last_Validated_Date__c,
-                       Boundary_Application__c, Boundary_Application__r.Name,
-                       Boundary_Application__r.Application_Type__c,
-                       Boundary_Application__r.Integration_Pattern__c,
-                       Boundary_Application__r.Direction__c,
-                       Boundary_Application__r.Criticality__c,
-                       Boundary_Application__r.Status__c,
-                       Boundary_Application__r.Documentation_Link__c,
-                       Boundary_Application__r.Critical_External_Id_Dependent__c,
-                       Boundary_Application__r.Technical_Owner__r.Name,
-                       Boundary_Application__r.Technical_Owner__r.Email,
-                       Boundary_Application__r.Business_Owner__r.Name,
-                       Boundary_Application__r.Business_Owner__r.Email,
-                       (SELECT Id, Field_API_Name__c, Is_Critical__c, External_System_Field_Name__c, Notes__c
-                        FROM Field_Mappings__r
-                        WHERE Field_API_Name__c = :fieldApiName)
-                FROM Object_Mapping__c
-                WHERE Object_API_Name__c = :objectApiName
-                AND Id IN (SELECT Object_Mapping__c FROM Field_Mapping__c WHERE Field_API_Name__c = :fieldApiName)
-                WITH USER_MODE
-            ]) {
-                for (Field_Mapping__c fieldMapping : mapping.Field_Mappings__r) {
-                    rows.add(toRow(mapping, fieldMapping));
-                }
-            }
-        }
-
-        return rows;
+  /**
+   * Bulk version of findBoundaryMappings. Answers every request with a single SOQL query, so
+   * Flow and Agentforce callers can send many requests in one transaction.
+   *
+   * @param requests the object/field pairs to check; null entries return an empty list
+   * @return one list of rows per request, in the same order as the requests
+   */
+  public static List<List<BoundaryMappingRow>> findBoundaryMappings(
+    List<ImpactRequest> requests
+  ) {
+    List<List<BoundaryMappingRow>> results = new List<List<BoundaryMappingRow>>();
+    if (requests == null || requests.isEmpty()) {
+      return results;
     }
 
-    private static BoundaryMappingRow toRow(Object_Mapping__c mapping, Field_Mapping__c fieldMapping) {
-        BoundaryMappingRow row = new BoundaryMappingRow();
-        row.applicationId = mapping.Boundary_Application__c;
-        row.applicationName = mapping.Boundary_Application__r.Name;
-        row.applicationType = mapping.Boundary_Application__r.Application_Type__c;
-        row.integrationPattern = mapping.Boundary_Application__r.Integration_Pattern__c;
-        row.direction = mapping.Boundary_Application__r.Direction__c;
-        row.criticality = mapping.Boundary_Application__r.Criticality__c;
-        row.status = mapping.Boundary_Application__r.Status__c;
-        row.documentationLink = mapping.Boundary_Application__r.Documentation_Link__c;
-        row.criticalExternalIdDependent = mapping.Boundary_Application__r.Critical_External_Id_Dependent__c;
-        row.technicalOwnerName = mapping.Boundary_Application__r.Technical_Owner__r != null
-            ? mapping.Boundary_Application__r.Technical_Owner__r.Name
-            : null;
-        row.technicalOwnerEmail = mapping.Boundary_Application__r.Technical_Owner__r != null
-            ? mapping.Boundary_Application__r.Technical_Owner__r.Email
-            : null;
-        row.businessOwnerName = mapping.Boundary_Application__r.Business_Owner__r != null
-            ? mapping.Boundary_Application__r.Business_Owner__r.Name
-            : null;
-        row.businessOwnerEmail = mapping.Boundary_Application__r.Business_Owner__r != null
-            ? mapping.Boundary_Application__r.Business_Owner__r.Email
-            : null;
-        row.objectApiName = mapping.Object_API_Name__c;
-        row.syncFrequency = mapping.Sync_Frequency__c;
-        row.lastValidatedDate = mapping.Last_Validated_Date__c;
+    Set<String> objectApiNames = new Set<String>();
+    Set<String> fieldApiNames = new Set<String>();
+    for (ImpactRequest request : requests) {
+      if (request == null || String.isBlank(request.objectApiName)) {
+        continue;
+      }
+      objectApiNames.add(request.objectApiName);
+      if (String.isNotBlank(request.fieldApiName)) {
+        fieldApiNames.add(request.fieldApiName);
+      }
+    }
 
-        if (fieldMapping != null) {
-            row.fieldApiName = fieldMapping.Field_API_Name__c;
-            row.isCriticalField = fieldMapping.Is_Critical__c;
-            row.externalSystemFieldName = fieldMapping.External_System_Field_Name__c;
-            row.fieldNotes = fieldMapping.Notes__c;
+    Map<String, List<MappingWithFields>> mappingsByObject = queryMappings(
+      objectApiNames,
+      fieldApiNames
+    );
+
+    for (ImpactRequest request : requests) {
+      results.add(rowsFor(request, mappingsByObject));
+    }
+    return results;
+  }
+
+  private static Map<String, List<MappingWithFields>> queryMappings(
+    Set<String> objectApiNames,
+    Set<String> fieldApiNames
+  ) {
+    Map<String, List<MappingWithFields>> mappingsByObject = new Map<String, List<MappingWithFields>>();
+    if (objectApiNames.isEmpty()) {
+      return mappingsByObject;
+    }
+
+    // The SOQL for loop plus the inner loop over the subquery avoids the "too many rows for
+    // direct assignment" error when one Object Mapping has more than 200 Field Mappings.
+    for (Object_Mapping__c mapping : [
+      SELECT
+        Id,
+        Name,
+        Object_API_Name__c,
+        Operation__c,
+        Sync_Frequency__c,
+        Last_Validated_Date__c,
+        Boundary_Application__c,
+        Boundary_Application__r.Name,
+        Boundary_Application__r.Application_Type__c,
+        Boundary_Application__r.Integration_Pattern__c,
+        Boundary_Application__r.Direction__c,
+        Boundary_Application__r.Criticality__c,
+        Boundary_Application__r.Status__c,
+        Boundary_Application__r.Documentation_Link__c,
+        Boundary_Application__r.Critical_External_Id_Dependent__c,
+        Boundary_Application__r.Technical_Owner__r.Name,
+        Boundary_Application__r.Technical_Owner__r.Email,
+        Boundary_Application__r.Business_Owner__r.Name,
+        Boundary_Application__r.Business_Owner__r.Email,
+        (
+          SELECT
+            Id,
+            Name,
+            Field_API_Name__c,
+            Is_Critical__c,
+            External_System_Field_Name__c,
+            Notes__c
+          FROM Field_Mappings__r
+          WHERE Field_API_Name__c IN :fieldApiNames
+          ORDER BY Field_API_Name__c
+        )
+      FROM Object_Mapping__c
+      WHERE Object_API_Name__c IN :objectApiNames
+      WITH USER_MODE
+      ORDER BY Boundary_Application__r.Name, Name
+    ]) {
+      MappingWithFields entry = new MappingWithFields(mapping);
+      for (Field_Mapping__c fieldMapping : mapping.Field_Mappings__r) {
+        entry.fieldMappings.add(fieldMapping);
+      }
+      String key = mapping.Object_API_Name__c.toLowerCase();
+      if (!mappingsByObject.containsKey(key)) {
+        mappingsByObject.put(key, new List<MappingWithFields>());
+      }
+      mappingsByObject.get(key).add(entry);
+    }
+    return mappingsByObject;
+  }
+
+  private static List<BoundaryMappingRow> rowsFor(
+    ImpactRequest request,
+    Map<String, List<MappingWithFields>> mappingsByObject
+  ) {
+    List<BoundaryMappingRow> rows = new List<BoundaryMappingRow>();
+    if (request == null || String.isBlank(request.objectApiName)) {
+      return rows;
+    }
+    List<MappingWithFields> mappings = mappingsByObject.get(
+      request.objectApiName.toLowerCase()
+    );
+    if (mappings == null) {
+      return rows;
+    }
+    for (MappingWithFields entry : mappings) {
+      if (String.isBlank(request.fieldApiName)) {
+        rows.add(toRow(entry.mapping, null));
+        continue;
+      }
+      for (Field_Mapping__c fieldMapping : entry.fieldMappings) {
+        if (
+          fieldMapping.Field_API_Name__c.equalsIgnoreCase(request.fieldApiName)
+        ) {
+          rows.add(toRow(entry.mapping, fieldMapping));
         }
+      }
+    }
+    return rows;
+  }
 
-        return row;
+  private static BoundaryMappingRow toRow(
+    Object_Mapping__c mapping,
+    Field_Mapping__c fieldMapping
+  ) {
+    BoundaryMappingRow row = new BoundaryMappingRow();
+    Boundary_Application__c application = mapping.Boundary_Application__r;
+    row.applicationId = mapping.Boundary_Application__c;
+    row.applicationName = application.Name;
+    row.applicationType = application.Application_Type__c;
+    row.integrationPattern = application.Integration_Pattern__c;
+    row.direction = application.Direction__c;
+    row.criticality = application.Criticality__c;
+    row.status = application.Status__c;
+    row.documentationLink = application.Documentation_Link__c;
+    row.criticalExternalIdDependent = application.Critical_External_Id_Dependent__c;
+    row.technicalOwnerName = application.Technical_Owner__r?.Name;
+    row.technicalOwnerEmail = application.Technical_Owner__r?.Email;
+    row.businessOwnerName = application.Business_Owner__r?.Name;
+    row.businessOwnerEmail = application.Business_Owner__r?.Email;
+    row.objectMappingId = mapping.Id;
+    row.objectMappingName = mapping.Name;
+    row.objectApiName = mapping.Object_API_Name__c;
+    row.operation = mapping.Operation__c;
+    row.syncFrequency = mapping.Sync_Frequency__c;
+    row.lastValidatedDate = mapping.Last_Validated_Date__c;
+
+    if (fieldMapping != null) {
+      row.fieldMappingId = fieldMapping.Id;
+      row.fieldMappingName = fieldMapping.Name;
+      row.fieldApiName = fieldMapping.Field_API_Name__c;
+      row.isCriticalField = fieldMapping.Is_Critical__c;
+      row.externalSystemFieldName = fieldMapping.External_System_Field_Name__c;
+      row.fieldNotes = fieldMapping.Notes__c;
     }
 
-    /**
-     * A flat, plain data carrier for one Boundary Application's connection to the requested
-     * object or field. Intentionally not annotated with @AuraEnabled or @InvocableVariable —
-     * each calling class maps these rows onto its own annotated wrapper type, since the two
-     * entry points expose slightly different shapes to Flow/Agentforce versus Lightning
-     * components.
-     */
-    public class BoundaryMappingRow {
-        public Id applicationId;
-        public String applicationName;
-        public String applicationType;
-        public String integrationPattern;
-        public String direction;
-        public String criticality;
-        public String status;
-        public String documentationLink;
-        public Boolean criticalExternalIdDependent;
-        public String technicalOwnerName;
-        public String technicalOwnerEmail;
-        public String businessOwnerName;
-        public String businessOwnerEmail;
-        public String objectApiName;
-        public String syncFrequency;
-        public Date lastValidatedDate;
-        public String fieldApiName;
-        public Boolean isCriticalField;
-        public String externalSystemFieldName;
-        public String fieldNotes;
+    return row;
+  }
+
+  /** One object/field pair to check in a bulk call. */
+  public class ImpactRequest {
+    public String objectApiName;
+    public String fieldApiName;
+
+    public ImpactRequest(String objectApiName, String fieldApiName) {
+      this.objectApiName = objectApiName;
+      this.fieldApiName = fieldApiName;
     }
+  }
+
+  private class MappingWithFields {
+    Object_Mapping__c mapping;
+    List<Field_Mapping__c> fieldMappings = new List<Field_Mapping__c>();
+
+    MappingWithFields(Object_Mapping__c mapping) {
+      this.mapping = mapping;
+    }
+  }
+
+  /**
+   * A flat, plain data carrier for one Boundary Application's connection to the requested
+   * object or field. Intentionally not annotated with @AuraEnabled or @InvocableVariable:
+   * each calling class maps these rows onto its own annotated wrapper type, since the entry
+   * points expose slightly different shapes to Flow/Agentforce versus Lightning components.
+   */
+  public class BoundaryMappingRow {
+    public Id applicationId;
+    public String applicationName;
+    public String applicationType;
+    public String integrationPattern;
+    public String direction;
+    public String criticality;
+    public String status;
+    public String documentationLink;
+    public Boolean criticalExternalIdDependent;
+    public String technicalOwnerName;
+    public String technicalOwnerEmail;
+    public String businessOwnerName;
+    public String businessOwnerEmail;
+    public Id objectMappingId;
+    public String objectMappingName;
+    public String objectApiName;
+    public String operation;
+    public String syncFrequency;
+    public Date lastValidatedDate;
+    public Id fieldMappingId;
+    public String fieldMappingName;
+    public String fieldApiName;
+    public Boolean isCriticalField;
+    public String externalSystemFieldName;
+    public String fieldNotes;
+  }
 }

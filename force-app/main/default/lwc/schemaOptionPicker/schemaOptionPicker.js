@@ -66,7 +66,9 @@ export default class SchemaOptionPicker extends LightningElement {
   get filteredOptions() {
     const term = (this.searchTerm || "").toLowerCase();
     const source = term
-      ? this._options.filter((opt) => (opt.label || "").toLowerCase().includes(term))
+      ? this._options.filter((opt) =>
+          (opt.label || "").toLowerCase().includes(term)
+        )
       : this._options;
     return source.map((opt, index) => ({
       ...opt,
@@ -110,6 +112,7 @@ export default class SchemaOptionPicker extends LightningElement {
 
   handleBlur() {
     // Let a mousedown on an option register before the dropdown closes.
+    // eslint-disable-next-line @lwc/lwc/no-async-operation
     window.setTimeout(() => {
       this.isOpen = false;
       this.syncDisplayLabel();
@@ -150,7 +153,9 @@ export default class SchemaOptionPicker extends LightningElement {
     this.searchTerm = option.label;
     this.isOpen = false;
     this.dispatchEvent(
-      new CustomEvent("change", { detail: { value: option.value, label: option.label } })
+      new CustomEvent("change", {
+        detail: { value: option.value, label: option.label }
+      })
     );
   }
 }
