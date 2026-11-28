@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<Report xmlns="http://soap.sforce.com/2006/04/metadata">
+    <columns>
+        <field>Boundary_Application__c$Name</field>
+    </columns>
+    <columns>
+        <field>Boundary_Application__c$Criticality__c</field>
+    </columns>
+    <columns>
+        <field>Boundary_Application__c$Status__c</field>
+    </columns>
+    <columns>
+        <field>Boundary_Application__c.Object_Mappings__r$Operation__c</field>
+    </columns>
+    <columns>
+        <field
+    >Boundary_Application__c.Object_Mappings__r$Sync_Frequency__c</field>
+    </columns>
+    <columns>
+        <field
+    >Boundary_Application__c.Object_Mappings__r.Field_Mappings__r$Is_Critical__c</field>
+    </columns>
+    <columns>
+        <field
+    >Boundary_Application__c.Object_Mappings__r.Field_Mappings__r$Name</field>
+    </columns>
+    <description
+  >Recorded dependencies grouped by object, then field. Change the Object API Name and Field API Name filters to look up a specific object or field.</description>
+    <filter>
+        <criteriaItems>
+            <column
+      >Boundary_Application__c.Object_Mappings__r$Object_API_Name__c</column>
+            <columnToColumn>false</columnToColumn>
+            <isUnlocked>true</isUnlocked>
+            <operator>contains</operator>
+            <value />
+        </criteriaItems>
+        <criteriaItems>
+            <column
+      >Boundary_Application__c.Object_Mappings__r.Field_Mappings__r$Field_API_Name__c</column>
+            <columnToColumn>false</columnToColumn>
+            <isUnlocked>true</isUnlocked>
+            <operator>contains</operator>
+            <value />
+        </criteriaItems>
+    </filter>
+    <format>Summary</format>
+    <groupingsDown>
+        <field
+    >Boundary_Application__c.Object_Mappings__r$Object_API_Name__c</field>
+        <sortOrder>Asc</sortOrder>
+    </groupingsDown>
+    <groupingsDown>
+        <field
+    >Boundary_Application__c.Object_Mappings__r.Field_Mappings__r$Field_API_Name__c</field>
+        <sortOrder>Asc</sortOrder>
+    </groupingsDown>
+    <name>Dependencies by Object and Field</name>
+    <reportType>Boundary_Apps_with_Object_and_Field_Mappings__c</reportType>
+    <scope>organization</scope>
+    <showDetails>true</showDetails>
+    <showGrandTotal>true</showGrandTotal>
+    <showSubTotals>true</showSubTotals>
+</Report>
