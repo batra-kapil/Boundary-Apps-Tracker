@@ -31,6 +31,7 @@ Boundary Application Tracker is open source and free forever. Install it from th
 - [Manual setup steps](#manual-setup-steps)
 - [Permission sets](#permission-sets)
 - [Testing](#testing)
+- [Follow along](#follow-along)
 - [Contributing](#contributing)
 - [License](#license)
 
@@ -56,7 +57,7 @@ Boundary Application Tracker gives you one place to record which external system
 
 ## Screenshots
 
-**Boundary Impact Dashboard.** The network graph (left) puts the selected object at the center, with connected applications colored by criticality and edges styled by data direction. The impact panel (right) lists the same applications with owners, sync frequency and last-validated date.
+**Boundary Impact Dashboard.** The network graph (left) puts the selected object at the center, with connected applications colored by criticality and edges styled by data direction; the most critical 12 are shown and a "+N more" node lists the rest. Criticality and direction filters narrow both views. The Boundary Applications panel (right) lists the same applications as expandable rows.
 
 ![Boundary Impact Dashboard](docs/screenshots/01-impact-dashboard.png)
 
@@ -639,6 +640,10 @@ npm run test:unit
 ```
 
 Apex tests build their data with `TestDataFactory`, which reads picklist values from the field describe. They cover positive, negative and bulk (251 record) cases, the three REST outcomes, the invocable action, duplicate protection, and read-only and no-access users with `System.runAs`.
+
+## Follow along
+
+If you find this project useful, **[subscribe to SF Bolt on YouTube](https://youtube.com/SalesforceBolt)** for content on AI, Agentforce, LWC and more, and read the blog at **[salesforcebolt.com](https://www.salesforcebolt.com/)**.
 
 ## Contributing
 
