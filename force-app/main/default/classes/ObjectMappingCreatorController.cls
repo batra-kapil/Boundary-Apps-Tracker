@@ -33,7 +33,7 @@ public with sharing class ObjectMappingCreatorController {
 
   /**
    * Loads an existing Object Mapping's field values and its current Field Mapping children for
-   * the Edit screen — one round trip rather than a separate getRecord wire plus a related-list
+   * the Edit screen: one round trip rather than a separate getRecord wire plus a related-list
    * query, since the LWC needs both to pre-populate the form and to later diff which fields
    * were added or removed when the multi-select changes.
    */

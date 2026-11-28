@@ -84,7 +84,7 @@ export default class SchemaOptionPicker extends LightningElement {
   }
 
   syncDisplayLabel() {
-    // Nothing selected yet must always mean "show the placeholder" — never fall back to any
+    // Nothing selected yet must always mean "show the placeholder"; never fall back to any
     // entry in the options list (e.g. its first/sorted-first row) just because a value hasn't
     // been chosen.
     if (!this._value) {

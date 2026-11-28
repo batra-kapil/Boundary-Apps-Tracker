@@ -1,6 +1,6 @@
 /**
  * Write-side controller for Field_Mapping__c records, called from objectMappingCreator's field
- * multi-select — both on initial create (bulk-create one Field Mapping per selected field) and
+ * multi-select, both on initial create (bulk-create one Field Mapping per selected field) and
  * on edit (bulk-create newly-added fields, bulk-delete deselected ones). There's no standalone
  * one-at-a-time "New Field Mapping" screen anymore, since mapping fields individually didn't
  * scale for objects with many fields.

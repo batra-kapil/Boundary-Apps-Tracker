@@ -1,6 +1,6 @@
 /**
  * Read-only schema lookups backing the dynamic object/field pickers on the Object Mapping and
- * Field Mapping "New" screens. Not exposed as an MCP/Agentforce tool — called only from LWCs.
+ * Field Mapping "New" screens. Not exposed as an MCP/Agentforce tool; called only from LWCs.
  * Both methods are cacheable since a global describe and object describes are relatively
  * expensive and their results don't change within a session.
  */

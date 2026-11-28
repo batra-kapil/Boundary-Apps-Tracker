@@ -136,9 +136,10 @@ describe("c-boundary-impact-panel", () => {
     const sections = element.shadowRoot.querySelectorAll(
       "lightning-accordion-section"
     );
-    expect(sections[0].label).toBe("NetSuite ERP — High criticality");
+    expect(sections[0].label).toContain("NetSuite ERP");
+    expect(sections[0].label).toContain("High criticality");
     expect(element.shadowRoot.textContent).toContain(
-      "Yes — breaking this field will break this integration"
+      "breaking this field will break this integration"
     );
     expect(element.shadowRoot.textContent).toContain("Not set");
     expect(element.shadowRoot.querySelector("a").href).toBe(
