@@ -2,6 +2,8 @@
 
 Know which external systems depend on a Salesforce object or field before you change it.
 
+> **Using the app?** Start with the [user guide](docs/USER_GUIDE.md). This README covers installation, setup, metadata and testing.
+
 ![Unlocked package](https://img.shields.io/badge/Salesforce-Unlocked%20Package-00A1E0?logo=salesforce&logoColor=white)
 ![API version 66.0](https://img.shields.io/badge/API%20version-66.0-blue)
 ![Lightning Web Components](https://img.shields.io/badge/UI-LWC%20%2B%20Aura-0070D2)
