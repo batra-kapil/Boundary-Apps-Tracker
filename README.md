@@ -15,11 +15,15 @@ Know which external systems depend on a Salesforce object or field before you ch
 - [Data model](#data-model)
 - [How data entry works](#how-data-entry-works)
 - [Impact checking](#impact-checking)
+- [Following the dependency chain on record pages](#following-the-dependency-chain-on-record-pages)
+- [Boundary Search](#boundary-search)
+- [Dependencies by Object and Field report](#dependencies-by-object-and-field-report)
 - [Asking Claude via the Salesforce Hosted MCP Server](#asking-claude-via-the-salesforce-hosted-mcp-server)
 - [Architecture](#architecture)
 - [Installation](#installation)
 - [Manual setup steps](#manual-setup-steps)
 - [Permission sets](#permission-sets)
+- [Testing](#testing)
 - [Known issues](#known-issues)
 - [Roadmap](#roadmap)
 - [Contributing](#contributing)
@@ -35,10 +39,13 @@ Boundary Application Tracker gives you one place to record which external system
 
 ## What it does
 
-- **Records connected applications.** Each external system is a *Boundary Application* with its type, integration pattern, data direction, criticality, status and owners.
-- **Maps applications to objects and fields.** *Object Mappings* say which Salesforce objects an application touches and how (Create, Read, Update, Delete, Upsert), how often it syncs and when the mapping was last validated. *Field Mappings* list the specific fields and flag the critical ones.
+- **Records connected applications.** Each external system is a _Boundary Application_ with its type, integration pattern, data direction, criticality, status and owners.
+- **Maps applications to objects and fields.** _Object Mappings_ say which Salesforce objects an application touches and how (Create, Read, Update, Delete, Upsert), how often it syncs and when the mapping was last validated. _Field Mappings_ list the specific fields and flag the critical ones.
+- **Shows the whole chain on every record.** A Boundary Application page lists its Object Mappings and every Field Mapping under them. Object Mapping and Field Mapping pages show their parents.
+- **Searches by object and field name.** The Boundary Search tab finds recorded dependencies from part of an object or field API name, with Criticality, Status and Is Critical filters.
+- **Reports on dependencies.** The _Dependencies by Object and Field_ report groups every recorded dependency by object, then field.
 - **Checks impact on demand.** The Boundary Impact Dashboard shows a network graph and a detail panel for any tracked object. The same check is available as a Flow/Agentforce invocable action and as an Apex REST endpoint.
-- **Lets you ask Claude.** Through the Salesforce Hosted MCP Server, Claude (or Agentforce, or a Flow) can answer questions like *"What breaks if I delete `Account.Legacy_Id__c`?"* using the records you've entered.
+- **Lets you ask Claude.** Through the Salesforce Hosted MCP Server, Claude (or Agentforce, or a Flow) can answer questions like _"What breaks if I delete `Account.Legacy_Id__c`?"_ using the records you've entered.
 
 > **Scope:** the tracker reports **known** impact only, based on the records your team has entered. It does not discover integrations, monitor schema changes, send alerts or block deployments. An empty result means "nothing recorded", not "nothing depends on this".
 
@@ -66,7 +73,7 @@ Boundary Application Tracker gives you one place to record which external system
 
 ![Object Mapping record](docs/screenshots/05-object-mapping-record.png)
 
-**Claude answering an impact question.** Claude calls the *Check Boundary Application Impact* tool through the Salesforce Hosted MCP Server and summarizes the result.
+**Claude answering an impact question.** Claude calls the _Check Boundary Application Impact_ tool through the Salesforce Hosted MCP Server and summarizes the result.
 
 ![Claude answering an impact question through MCP](docs/screenshots/06-claude-impact-answer.png)
 
@@ -87,44 +94,44 @@ Object API names and field API names are stored as **plain text**, not metadata 
 
 An external system that sends data to or reads data from Salesforce. Sharing: Read/Write.
 
-| Field | Type | Meaning |
-|---|---|---|
-| `Name` (Application Name) | Text | Name of the external system. |
-| `Application_Type__c` | Picklist (required) | Middleware, ERP, Marketing Automation, CPQ/Billing, Data Warehouse/BI, Support Tool, AppExchange Package, RPA, Custom API Consumer. |
-| `Integration_Pattern__c` | Picklist (required) | Real-time API, Batch/Scheduled, CDC/Platform Event, Outbound Message, Salesforce Connect. Real-time and CDC integrations tend to fail immediately; batch integrations may fail silently until their next run. |
-| `Direction__c` | Picklist (required) | Inbound (writes into Salesforce), Outbound (reads out), Bidirectional. |
-| `Criticality__c` | Picklist (required) | High, Medium, Low. High means revenue or compliance impact. |
-| `Status__c` | Picklist (required) | Active, Deprecated, Planned. Only Active integrations have current-day impact. |
-| `Critical_External_Id_Dependent__c` | Checkbox | The external system stores Salesforce record Ids. Merges invalidate the losing record's Id, so this flags the app as high-risk for merges. |
-| `Technical_Owner__c` | Lookup (User) | Person who maintains the integration technically. |
-| `Business_Owner__c` | Lookup (User) | Person accountable for the integration on the business side. |
-| `Integration_User__c` | Lookup (User) | Salesforce user the system authenticates as, if it has one. |
-| `Documentation_Link__c` | URL | Link to external docs (MuleSoft flow, Informatica mapping, API spec, wiki). |
+| Field                               | Type                | Meaning                                                                                                                                                                                                       |
+| ----------------------------------- | ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Name` (Application Name)           | Text                | Name of the external system.                                                                                                                                                                                  |
+| `Application_Type__c`               | Picklist (required) | Middleware, ERP, Marketing Automation, CPQ/Billing, Data Warehouse/BI, Support Tool, AppExchange Package, RPA, Custom API Consumer.                                                                           |
+| `Integration_Pattern__c`            | Picklist (required) | Real-time API, Batch/Scheduled, CDC/Platform Event, Outbound Message, Salesforce Connect. Real-time and CDC integrations tend to fail immediately; batch integrations may fail silently until their next run. |
+| `Direction__c`                      | Picklist (required) | Inbound (writes into Salesforce), Outbound (reads out), Bidirectional.                                                                                                                                        |
+| `Criticality__c`                    | Picklist (required) | High, Medium, Low. High means revenue or compliance impact.                                                                                                                                                   |
+| `Status__c`                         | Picklist (required) | Active, Deprecated, Planned. Only Active integrations have current-day impact.                                                                                                                                |
+| `Critical_External_Id_Dependent__c` | Checkbox            | The external system stores Salesforce record Ids. Merges invalidate the losing record's Id, so this flags the app as high-risk for merges.                                                                    |
+| `Technical_Owner__c`                | Lookup (User)       | Person who maintains the integration technically.                                                                                                                                                             |
+| `Business_Owner__c`                 | Lookup (User)       | Person accountable for the integration on the business side.                                                                                                                                                  |
+| `Integration_User__c`               | Lookup (User)       | Salesforce user the system authenticates as, if it has one.                                                                                                                                                   |
+| `Documentation_Link__c`             | URL                 | Link to external docs (MuleSoft flow, Informatica mapping, API spec, wiki).                                                                                                                                   |
 
 ### `Object_Mapping__c` (Object Mapping)
 
 Which Salesforce object a Boundary Application touches, and how. Auto-number name `OM-{0000}`. Sharing: controlled by parent.
 
-| Field | Type | Meaning |
-|---|---|---|
-| `Boundary_Application__c` | Master-Detail (Boundary Application) | The external system this mapping belongs to. |
-| `Object_API_Name__c` | Text(255) (required) | API name of the Salesforce object, for example `Account` or `Invoice__c`. |
-| `Operation__c` | Multi-select picklist (required) | Create, Read, Update, Delete, Upsert. |
-| `Sync_Frequency__c` | Picklist | Real-time, Real-time via Platform Event, Near real-time (micro-batch), Every 5/15/30 minutes, Hourly, Every 4/6 hours, Nightly batch, Daily, Weekly, Monthly, Quarterly, On-demand / Manual, One-time historical import. |
-| `Last_Validated_Date__c` | Date | When the owner last confirmed the mapping is accurate. Mappings older than six months should be re-verified. |
+| Field                     | Type                                 | Meaning                                                                                                                                                                                                                  |
+| ------------------------- | ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `Boundary_Application__c` | Master-Detail (Boundary Application) | The external system this mapping belongs to.                                                                                                                                                                             |
+| `Object_API_Name__c`      | Text(255) (required)                 | API name of the Salesforce object, for example `Account` or `Invoice__c`.                                                                                                                                                |
+| `Operation__c`            | Multi-select picklist (required)     | Create, Read, Update, Delete, Upsert.                                                                                                                                                                                    |
+| `Sync_Frequency__c`       | Picklist                             | Real-time, Real-time via Platform Event, Near real-time (micro-batch), Every 5/15/30 minutes, Hourly, Every 4/6 hours, Nightly batch, Daily, Weekly, Monthly, Quarterly, On-demand / Manual, One-time historical import. |
+| `Last_Validated_Date__c`  | Date                                 | When the owner last confirmed the mapping is accurate. Mappings older than six months should be re-verified.                                                                                                             |
 
 ### `Field_Mapping__c` (Field Mapping)
 
 A specific field that an Object Mapping depends on. Auto-number name `FM-{0000}`. Sharing: controlled by parent.
 
-| Field | Type | Meaning |
-|---|---|---|
-| `Object_Mapping__c` | Master-Detail (Object Mapping) | The object-level mapping this field belongs to. |
-| `Field_API_Name__c` | Text(255) (required) | API name of the Salesforce field, for example `Email` or `Legacy_Customer_Number__c`. |
-| `Object_API_Name__c` | Formula (Text) | Copied from the parent Object Mapping for list views and layouts. |
-| `Is_Critical__c` | Checkbox | Deleting this field or changing its type would break the integration. |
-| `External_System_Field_Name__c` | Text(255) | What the field is called in the external system. For readers only. |
-| `Notes__c` | Long Text Area | Transformation logic, quirks, edge cases. |
+| Field                           | Type                           | Meaning                                                                               |
+| ------------------------------- | ------------------------------ | ------------------------------------------------------------------------------------- |
+| `Object_Mapping__c`             | Master-Detail (Object Mapping) | The object-level mapping this field belongs to.                                       |
+| `Field_API_Name__c`             | Text(255) (required)           | API name of the Salesforce field, for example `Email` or `Legacy_Customer_Number__c`. |
+| `Object_API_Name__c`            | Formula (Text)                 | Copied from the parent Object Mapping for list views and layouts.                     |
+| `Is_Critical__c`                | Checkbox                       | Deleting this field or changing its type would break the integration.                 |
+| `External_System_Field_Name__c` | Text(255)                      | What the field is called in the external system. For readers only.                    |
+| `Notes__c`                      | Long Text Area                 | Transformation logic, quirks, edge cases.                                             |
 
 ## How data entry works
 
@@ -154,21 +161,58 @@ There are three entry points. All of them call the same shared query class, `Bou
 - **Object-level check** (no field): returns every Object Mapping for the object.
 - **Field-level check:** returns only Object Mappings that have a Field Mapping for that field, one row per matching Field Mapping, including the **Is Critical** flag.
 
-| Entry point | Class | Used by | Returns |
-|---|---|---|---|
-| Invocable action **Check Boundary Application Impact** | `BoundaryImpactService` (global) | Flow, Agentforce, Salesforce Hosted MCP Server | `hasKnownBoundaryApplications`, a ready-to-read `summary`, and a flat list of applications with criticality, direction, pattern, status, owners (name and email), sync frequency, last-validated date, External Id dependency and Is Critical Field. |
-| Apex REST resource | `BoundaryImpactMcpResource` | Any authenticated HTTP client: `GET /services/apexrest/boundaryImpact?objectApiName=Account&fieldApiName=Email` | Flat, conversational JSON: `hasKnownImpact`, `connectedApplications`, `summary`. Validates the object and field against the schema and returns a 400 with a readable message for unknown names. |
-| LWC controller | `BoundaryImpactController` | `boundaryImpactPanel`, `boundaryNetworkGraph`, `boundaryImpactDashboard` | `hasKnownBoundaryApplications` and application details for display. Also lists the distinct tracked objects for the object picker. |
+| Entry point                                            | Class                            | Used by                                                                                                         | Returns                                                                                                                                                                                                                                              |
+| ------------------------------------------------------ | -------------------------------- | --------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Invocable action **Check Boundary Application Impact** | `BoundaryImpactService` (global) | Flow, Agentforce, Salesforce Hosted MCP Server                                                                  | `hasKnownBoundaryApplications`, a ready-to-read `summary`, and a flat list of applications with criticality, direction, pattern, status, owners (name and email), sync frequency, last-validated date, External Id dependency and Is Critical Field. |
+| Apex REST resource                                     | `BoundaryImpactMcpResource`      | Any authenticated HTTP client: `GET /services/apexrest/boundaryImpact?objectApiName=Account&fieldApiName=Email` | Flat, conversational JSON: `hasKnownImpact`, `connectedApplications`, `summary`. Validates the object and field against the schema and returns a 400 with a readable message for unknown names.                                                      |
+| LWC controller                                         | `BoundaryImpactController`       | `boundaryImpactPanel`, `boundaryNetworkGraph`, `boundaryImpactDashboard`                                        | `hasKnownBoundaryApplications` and application details for display. Also lists the distinct tracked objects for the object picker.                                                                                                                   |
 
 ### The three results
 
-| Result | Meaning |
-|---|---|
-| **Impact found** | One or more applications are recorded against the object (or the field). The REST resource leads its summary with high-criticality applications. |
+| Result                                | Meaning                                                                                                                                                                                                                 |
+| ------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Impact found**                      | One or more applications are recorded against the object (or the field). The REST resource leads its summary with high-criticality applications.                                                                        |
 | **Object tracked, field not tracked** | The object has Object Mappings, but none of them record a dependency on this field. That might mean the field is safe to change, or that nobody has recorded field-level detail yet. Check with the application owners. |
-| **Object not tracked** | No Object Mappings exist for the object at all, so there is no field-level data either. |
+| **Object not tracked**                | No Object Mappings exist for the object at all, so there is no field-level data either.                                                                                                                                 |
 
 The REST resource reports all three results with a distinct summary for each. The invocable action and the LWC controller report "found" versus "nothing recorded for this request" (`hasKnownBoundaryApplications = false`). They do not separately tell you whether the object itself is tracked. To check that with them, run an object-level check.
+
+## Following the dependency chain on record pages
+
+Each object has its own Lightning record page, set as the org default for desktop through the object metadata (a `View` action override of type `Flexipage`), so no App Builder activation is needed.
+
+| Record page                                                   | What it shows                                                                                                                                                                                                                                                                                                                                                                    |
+| ------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Boundary Application** (`Boundary_Application_Record_Page`) | Highlights panel with criticality, status, type and owners. The **Related** tab opens first and shows the **Object Mappings** related list (object, operations, sync frequency, last validated) and **All Field Mappings**: every Field Mapping across all of the application's Object Mappings, critical fields first, with links to each Field Mapping and its Object Mapping. |
+| **Object Mapping** (`Object_Mapping_Record_Page`)             | Highlights panel with the parent Boundary Application, object, operations and sync frequency. The **Dependency Chain** card shows the parent application's criticality, status and owners. The **Related** tab opens first with the **Field Mappings** related list (field API name, Is Critical, external field name).                                                          |
+| **Field Mapping** (`Field_Mapping_Record_Page`)               | The **Dependency Chain** card shows the parent Object Mapping and the Boundary Application above it. The **Related** tab lists the other Field Mappings on the same Object Mapping.                                                                                                                                                                                              |
+
+**Why a component and not a lookup field for the grandchild list.** A standard related list can only show direct children, and Field Mapping is a grandchild of Boundary Application. The `boundaryRelatedFieldMappings` component reads the grandchildren with one user-mode query (`BoundaryRelatedDataController`), so no duplicate lookup field has to be kept in sync and the data model stays as it is. The same component shows children on an Object Mapping and siblings on a Field Mapping. It returns up to 1,000 rows and says so when there are more.
+
+**Why a component and not formula fields for the parents.** The `boundaryParentChain` component reads the parent Object Mapping and Boundary Application through Lightning Data Service (`getRecord` with spanning fields), so field-level security and sharing apply automatically, it needs no Apex and no new fields, and one component serves both child objects. Formula fields would copy the same parent values onto every child record and need field permissions in both permission sets.
+
+Compact layouts (`Boundary_Application_Compact`, `Object_Mapping_Compact`, `Field_Mapping_Compact`) are assigned to each object, so hover cards on the Boundary Application and Object Mapping lookups show the parent's key fields.
+
+## Boundary Search
+
+The **Boundary Search** tab (an App Page in the Boundary Application Tracker app) answers "what depends on this object or field?" in one place.
+
+- Type part of an **Object name** and or a **Field name**. Matching is partial and ignores case. It runs against the object and field API names stored on the mappings. The data model stores API names only, not labels, so a search for "Account Name" will not find `Name`.
+- Optional filters: **Criticality**, **Status** and **Is Critical only**.
+- Results show Boundary Application (link), Object, Field, Is Critical, Operations, Criticality and Status. Every column sorts. Searching starts 300 ms after you stop typing.
+- An Object Mapping with no Field Mappings appears as an _object level_ row when no field filter is set, so searching an object lists every application that touches it.
+- When nothing matches, the page says **No recorded dependency**. The tracker reports known impact only, so this does not prove nothing depends on the object or field.
+- At most **500 rows** return. The page says when the limit is reached.
+
+The search goes through `BoundaryImpactQueryService.searchDependencies`, the same shared class the other entry points use. `%`, `_` and `\` in your input are escaped and match literally, input is passed only as bind variables, and the query runs in user mode.
+
+## Dependencies by Object and Field report
+
+The report lives in the public **Boundary Tracker Reports** folder (shared read-only with all internal users) and uses the custom report type **Boundary Apps with Object and Field Maps** (`Boundary_Apps_with_Object_and_Field_Mappings`).
+
+- **Report type joins:** each Boundary Application **must have** at least one Object Mapping (an application with no mappings records no dependency), and each Object Mapping **may or may not have** Field Mappings, so object-level dependencies still appear.
+- **Report:** summary format, grouped by Object API Name and then Field API Name, time frame _All Time_. It has two filters you can change when you run it: **Object API Name contains** and **Field API Name contains**. Both are blank by default, which shows everything.
+- **Reading a field filter:** because Field Mappings are optional in the report type, setting the field filter keeps a row with a blank field for each Object Mapping on that object that does not record the field. Those rows are the "object tracked, field not tracked" case described in [The three results](#the-three-results).
 
 ## Asking Claude via the Salesforce Hosted MCP Server
 
@@ -176,7 +220,7 @@ Salesforce Hosted MCP Servers (beta) let you expose selected Salesforce capabili
 
 **How a request flows**
 
-1. You ask Claude something like *"Use the Check Boundary Application Impact tool: what breaks if I delete the Email field on Contact?"*
+1. You ask Claude something like _"Use the Check Boundary Application Impact tool: what breaks if I delete the Email field on Contact?"_
 2. Claude calls the tool on your org's MCP server with `objectApiName = Contact` and `fieldApiName = Email`.
 3. Salesforce runs `BoundaryImpactService` **as you**, the authenticated user, so your field-level security and sharing apply. There is no shared integration user.
 4. Claude summarizes the returned applications, criticality, owners and the Is Critical flag.
@@ -186,7 +230,7 @@ Salesforce Hosted MCP Servers (beta) let you expose selected Salesforce capabili
 - **The Apex action must be `global`.** `BoundaryImpactService`, along with its `Request`, `Response` and `BoundaryApplicationImpact` inner classes, is declared `global` so the Hosted MCP Server can expose the invocable method as a tool. If you fork the class, keep it `global`.
 - **Use an External Client App, not a Connected App.** The OAuth client for the MCP server is an External Client App (included in this source as `Boundary_Application_Tracker_MCP_Client`).
 - **The tool description is limited to 250 characters.** The invocable method's own description is longer than that, so enter a shorter one when you add the tool to the MCP server (see [Manual setup steps](#manual-setup-steps)).
-- **Name the tool in your prompt.** Claude picks tools far more reliably when you say *"use the Check Boundary Application Impact tool"* than when you only describe the question.
+- **Name the tool in your prompt.** Claude picks tools far more reliably when you say _"use the Check Boundary Application Impact tool"_ than when you only describe the question.
 
 ## Architecture
 
@@ -194,44 +238,54 @@ All metadata lives in `force-app/main/default`.
 
 ### Apex classes
 
-| Class | Purpose |
-|---|---|
-| `BoundaryImpactQueryService` | Shared query logic: finds the Object and Field Mappings connecting applications to an object or field, in user mode. |
-| `BoundaryImpactService` | `global` invocable action **Check Boundary Application Impact** for Flow, Agentforce and the Hosted MCP Server. |
-| `BoundaryImpactMcpResource` | `global` Apex REST resource at `/boundaryImpact/*` that returns flat, conversational JSON with three distinct results. |
-| `BoundaryImpactController` | `@AuraEnabled` controller for the impact panel, network graph and dashboard. Also lists tracked objects for the picker. |
-| `SchemaDiscoveryService` | Read-only, cacheable schema lookups that power the object and field pickers. |
-| `ObjectMappingCreatorController` | Create, update and load-for-edit for Object Mappings, plus the Boundary Application picker and duplicate check. |
-| `FieldMappingCreatorController` | Bulk create (with duplicate check) and bulk delete of Field Mappings. |
+| Class                                 | Purpose                                                                                                                                                                                                          |
+| ------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `BoundaryImpactQueryService`          | Shared query logic: finds the Object and Field Mappings connecting applications to an object or field (one query for any number of requests), and the partial-match search behind Boundary Search, in user mode. |
+| `BoundaryImpactService`               | `global` invocable action **Check Boundary Application Impact** for Flow, Agentforce and the Hosted MCP Server.                                                                                                  |
+| `BoundaryImpactMcpResource`           | `global` Apex REST resource at `/boundaryImpact/*` that returns flat, conversational JSON with three distinct results.                                                                                           |
+| `BoundaryImpactController`            | `@AuraEnabled` controller for the impact panel, network graph and dashboard. Also lists tracked objects for the picker.                                                                                          |
+| `SchemaDiscoveryService`              | Read-only, cacheable schema lookups that power the object and field pickers.                                                                                                                                     |
+| `ObjectMappingCreatorController`      | Create, update and load-for-edit for Object Mappings, plus the Boundary Application picker and duplicate check.                                                                                                  |
+| `FieldMappingCreatorController`       | Bulk create (with duplicate check) and bulk delete of Field Mappings.                                                                                                                                            |
+| `BoundaryRelatedDataController`       | Read-only Field Mappings related to a record: grandchildren of a Boundary Application, children of an Object Mapping, siblings of a Field Mapping. User mode, critical first.                                    |
+| `BoundarySearchController`            | `@AuraEnabled` controller for the Boundary Search page. Calls `BoundaryImpactQueryService.searchDependencies`.                                                                                                   |
+| `TestDataFactory` and `*Test` classes | Test data and tests for every class. See [Testing](#testing).                                                                                                                                                    |
 
 ### Lightning Web Components
 
-| Component | Exposed | Purpose |
-|---|---|---|
-| `boundaryImpactDashboard` | App, Record, Home pages | Lays out the network graph (3/4 width) and impact panel (1/4 width) side by side. Stacks them on narrow screens. |
-| `boundaryNetworkGraph` | App, Record, Home pages, Flow screens | SVG diagram with the object at the center and connected applications around it. Nodes are colored by criticality and edges are styled by direction. Shows up to 12 nodes and puts the rest under a "+N" overflow node. Has criticality and direction filters. Click a node to open the record. |
-| `boundaryImpactPanel` | App, Record, Home pages, Flow screens, Utility bar | Criticality-colored chips and expandable details for each connected application: direction, pattern, sync frequency, owners, last validated, Is Critical. Includes filters and a "Track a new Boundary Application" button in the empty state. |
-| `objectMappingCreator` | Not exposed (hosted by the Aura override) | The New/Edit screen for Object Mapping with schema pickers and bulk field selection. |
-| `schemaOptionPicker` | Not exposed (child component) | Searchable, keyboard-navigable combobox used for the application, object and field pickers. |
+| Component                      | Exposed                                            | Purpose                                                                                                                                                                                                                                                                                        |
+| ------------------------------ | -------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `boundaryImpactDashboard`      | App, Record, Home pages                            | Lays out the network graph (3/4 width) and impact panel (1/4 width) side by side. Stacks them on narrow screens.                                                                                                                                                                               |
+| `boundaryNetworkGraph`         | App, Record, Home pages, Flow screens              | SVG diagram with the object at the center and connected applications around it. Nodes are colored by criticality and edges are styled by direction. Shows up to 12 nodes and puts the rest under a "+N" overflow node. Has criticality and direction filters. Click a node to open the record. |
+| `boundaryImpactPanel`          | App, Record, Home pages, Flow screens, Utility bar | Criticality-colored chips and expandable details for each connected application: direction, pattern, sync frequency, owners, last validated, Is Critical. Includes filters and a "Track a new Boundary Application" button in the empty state.                                                 |
+| `objectMappingCreator`         | Not exposed (hosted by the Aura override)          | The New/Edit screen for Object Mapping with schema pickers and bulk field selection.                                                                                                                                                                                                           |
+| `schemaOptionPicker`           | Not exposed (child component)                      | Searchable, keyboard-navigable combobox used for the application, object and field pickers.                                                                                                                                                                                                    |
+| `boundaryRelatedFieldMappings` | Record pages (all three objects)                   | Sortable datatable of related Field Mappings, critical first, with links and a refresh button.                                                                                                                                                                                                 |
+| `boundaryParentChain`          | Record pages (Object Mapping, Field Mapping)       | Dependency Chain card: the parent Object Mapping and Boundary Application with criticality, status and owners, read through Lightning Data Service.                                                                                                                                            |
+| `boundarySearch`               | App page                                           | The Boundary Search page.                                                                                                                                                                                                                                                                      |
 
 ### Aura
 
-| Bundle | Purpose |
-|---|---|
+| Bundle                     | Purpose                                                                                                                                                                                                                                         |
+| -------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `ObjectMappingNewOverride` | `lightning:actionOverride` wrapper used as the New and Edit override on Object Mapping. It reads the record Id and related-list default values and passes them to `objectMappingCreator`. Action overrides require an Aura top-level component. |
 
 ### Other metadata
 
-| Type | Name | Purpose |
-|---|---|---|
-| Custom Application | `Boundary_Application_Tracker` | Lightning app with the Boundary Impact Dashboard, Boundary Applications, Object Mappings and Field Mappings tabs. |
-| FlexiPage | `Boundary_Application_Impact_Dashboard` | App page that hosts `boundaryImpactDashboard`, with `Account` as the default object. |
-| Tabs | `Boundary_Impact_Dashboard`, `Boundary_Application__c`, `Object_Mapping__c`, `Field_Mapping__c` | Navigation for the app. |
-| Layouts | Object Mapping Layout, Field Mapping Layout | Record page layouts. |
-| List views | `All` (Boundary Applications), `All_Objects` (Object Mappings), `All_Fields_Mapping` (Field Mappings) | Default list views. |
-| Permission sets | `Boundary_Applications_Admin`, `Boundary_Application_User` | See [Permission sets](#permission-sets). |
-| External Client App | `Boundary_Application_Tracker_MCP_Client` (plus its OAuth settings and policy files) | OAuth client for AI assistants connecting through the Hosted MCP Server. PKCE required, no consumer secret, self-authorized users, scopes `MCP` and `RefreshToken`. |
-| MCP Server Definition | `BoundaryApplicationTrackerMCP` | Label and description for the custom MCP server. The tool itself is added in Setup. |
+| Type                     | Name                                                                                                               | Purpose                                                                                                                                                             |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Custom Application       | `Boundary_Application_Tracker`                                                                                     | Lightning app with the Boundary Impact Dashboard, Boundary Search, Boundary Applications, Object Mappings and Field Mappings tabs.                                  |
+| FlexiPages               | `Boundary_Application_Impact_Dashboard`, `Boundary_Search`                                                         | App pages for the dashboard (default object `Account`) and the search.                                                                                              |
+| FlexiPages               | `Boundary_Application_Record_Page`, `Object_Mapping_Record_Page`, `Field_Mapping_Record_Page`                      | Record pages, assigned as the desktop org default through each object's `View` action override.                                                                     |
+| Tabs                     | `Boundary_Impact_Dashboard`, `Boundary_Search`, `Boundary_Application__c`, `Object_Mapping__c`, `Field_Mapping__c` | Navigation for the app.                                                                                                                                             |
+| Layouts                  | Boundary Application Layout, Object Mapping Layout, Field Mapping Layout                                           | Page layouts. They supply the detail fields and the standard related lists (Object Mappings on the application, Field Mappings on the Object Mapping).              |
+| Compact layouts          | `Boundary_Application_Compact`, `Object_Mapping_Compact`, `Field_Mapping_Compact`                                  | Highlights and hover cards.                                                                                                                                         |
+| Report type              | `Boundary_Apps_with_Object_and_Field_Mappings`                                                                     | Boundary Applications with Object Mappings, with or without Field Mappings.                                                                                         |
+| Report folder and report | `Boundary_Tracker_Reports`, `Dependencies_by_Object_and_Field`                                                     | See [the report](#dependencies-by-object-and-field-report).                                                                                                         |
+| List views               | `All` (Boundary Applications), `All_Objects` (Object Mappings), `All_Fields_Mapping` (Field Mappings)              | Default list views.                                                                                                                                                 |
+| Permission sets          | `Boundary_Applications_Admin`, `Boundary_Application_User`                                                         | See [Permission sets](#permission-sets).                                                                                                                            |
+| External Client App      | `Boundary_Application_Tracker_MCP_Client` (plus its OAuth settings and policy files)                               | OAuth client for AI assistants connecting through the Hosted MCP Server. PKCE required, no consumer secret, self-authorized users, scopes `MCP` and `RefreshToken`. |
+| MCP Server Definition    | `BoundaryApplicationTrackerMCP`                                                                                    | Label and description for the custom MCP server. The tool itself is added in Setup.                                                                                 |
 
 ## Installation
 
@@ -241,7 +295,7 @@ All metadata lives in `force-app/main/default`.
 - A Developer Edition org, sandbox or scratch org with Lightning Experience. To use the Claude integration, the org needs access to the Salesforce Hosted MCP Server beta.
 - Permission to deploy metadata (Modify All Data or Customize Application).
 
-> There are no Apex test classes yet. Deploys to production require 75% Apex test coverage and will fail. Deploy to a Developer Edition org, sandbox or scratch org.
+> Every Apex class has a test class. A check-only deploy of the package source with `RunLocalTests` passed in a Developer Edition org (100 test methods, every class at 90% coverage or more). See [Testing](#testing).
 
 ### Deploy from source
 
@@ -268,6 +322,8 @@ sf project deploy start --target-org my-org \
   --source-dir force-app/main/default/lwc \
   --source-dir force-app/main/default/objects \
   --source-dir force-app/main/default/permissionsets \
+  --source-dir force-app/main/default/reportTypes \
+  --source-dir force-app/main/default/reports \
   --source-dir force-app/main/default/tabs
 ```
 
@@ -283,7 +339,17 @@ sf org assign permset --name Boundary_Application_User --target-org my-org
 
 ### Sample data
 
-No sample-data script is included yet. Open the **Boundary Application Tracker** app, create a Boundary Application, then add Object Mappings from its related list.
+`scripts/apex/seed-sample-data.apex` creates three Boundary Applications (Northwind ERP, Brightwave Marketing Automation and Summit Data Warehouse), 8 Object Mappings and 22 Field Mappings on Account, Contact, Opportunity and Case, using only standard fields. One mapping (Summit Data Warehouse on Account) has no Field Mappings, to show an object-level dependency. You become the technical and business owner.
+
+```bash
+sf apex run --file scripts/apex/seed-sample-data.apex --target-org my-org
+```
+
+The script is safe to run again: it replaces only the three sample applications, by name, and never touches other records. To remove the sample data:
+
+```bash
+sf apex run --file scripts/apex/delete-sample-data.apex --target-org my-org
+```
 
 ### Package version
 
@@ -292,6 +358,12 @@ Package version coming soon. Deploy from source for now.
 ## Manual setup steps
 
 These steps don't deploy reliably through metadata. Do them once per org. Replace every `<PLACEHOLDER>` with your own value.
+
+### Record pages, search tab and report: no manual steps
+
+The three record pages are assigned as the **desktop** org default by the object metadata, the Boundary Search tab is added to the app by the app metadata, and the report folder is shared by its folder metadata. To check the assignment, open **Setup > Object Manager > Boundary Application > Lightning Record Pages**: `Boundary Application Record Page` shows as the org default. The same applies to Object Mapping and Field Mapping.
+
+The Salesforce mobile app (phone) still uses the system default page. To use the new pages on phones too, open each page in **Setup > Object Manager > _object_ > Lightning Record Pages > _page_ > Edit** (Lightning App Builder), click **Activation**, open **Org Default**, choose **Desktop and phone** and save.
 
 ### 1. Confirm the New and Edit overrides on Object Mapping
 
@@ -314,17 +386,17 @@ The object metadata already sets `ObjectMappingNewOverride` as the New and Edit 
 
 The source includes `Boundary_Application_Tracker_MCP_Client`. If it deployed, open it in **Setup → External Client App Manager** and check the settings below. If it didn't deploy, create a new External Client App with these settings. Use an External Client App, not a Connected App.
 
-| Setting | Value |
-|---|---|
-| Distribution state | Local |
-| Contact email | `<YOUR_ADMIN_EMAIL>` |
-| Enable OAuth | Yes |
-| Callback URLs | `https://claude.ai/api/mcp/auth_callback` (claude.ai and Claude Desktop connectors)<br>`http://localhost:38000/callback` (Claude Code) |
-| OAuth scopes | Access Salesforce hosted MCP servers (`MCP`) and Perform requests at any time (`RefreshToken`) |
-| Require PKCE | Yes |
-| Require secret for Web Server Flow | No (no consumer secret) |
-| Client credentials, device and JWT flows | Off |
-| Permitted users (policies) | All users may self-authorize |
+| Setting                                  | Value                                                                                                                                  |
+| ---------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| Distribution state                       | Local                                                                                                                                  |
+| Contact email                            | `<YOUR_ADMIN_EMAIL>`                                                                                                                   |
+| Enable OAuth                             | Yes                                                                                                                                    |
+| Callback URLs                            | `https://claude.ai/api/mcp/auth_callback` (claude.ai and Claude Desktop connectors)<br>`http://localhost:38000/callback` (Claude Code) |
+| OAuth scopes                             | Access Salesforce hosted MCP servers (`MCP`) and Perform requests at any time (`RefreshToken`)                                         |
+| Require PKCE                             | Yes                                                                                                                                    |
+| Require secret for Web Server Flow       | No (no consumer secret)                                                                                                                |
+| Client credentials, device and JWT flows | Off                                                                                                                                    |
+| Permitted users (policies)               | All users may self-authorize                                                                                                           |
 
 > The deployed metadata contains only the claude.ai callback URL. Add `http://localhost:38000/callback` by hand if you'll use Claude Code.
 
@@ -355,19 +427,41 @@ Use the Check Boundary Application Impact tool to tell me what breaks if I delet
 
 ## Permission sets
 
-| Permission set | Grants | Assign to |
-|---|---|---|
-| **Boundary Applications Admin** (`Boundary_Applications_Admin`) | Create, read, edit and delete on all three objects. Edit access on all custom fields (the formula field is read-only). Access to all seven Apex classes, the app and the four tabs. No View All or Modify All. | Admins and integration owners who maintain the inventory. Required for the New/Edit Object Mapping screen. |
-| **Boundary Application User** (`Boundary_Application_User`) | Read-only access to all three objects and their fields. Access to `BoundaryImpactController`, `BoundaryImpactService`, `BoundaryImpactMcpResource` and `BoundaryImpactQueryService`, the app and the four tabs. | Admins, developers and release managers who check impact (in the dashboard, Flow, Agentforce or Claude) but don't edit the inventory. |
+| Permission set                                                  | Grants                                                                                                                                                                                                                                                                                    | Assign to                                                                                                                             |
+| --------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| **Boundary Applications Admin** (`Boundary_Applications_Admin`) | Create, read, edit and delete on all three objects. Edit access on all custom fields (the formula field is read-only). Access to all nine Apex controller and service classes, the app, the five tabs and Run Reports. No View All or Modify All.                                         | Admins and integration owners who maintain the inventory. Required for the New/Edit Object Mapping screen.                            |
+| **Boundary Application User** (`Boundary_Application_User`)     | Read-only access to all three objects and their fields. Access to `BoundaryImpactController`, `BoundaryImpactService`, `BoundaryImpactMcpResource`, `BoundaryImpactQueryService`, `BoundaryRelatedDataController` and `BoundarySearchController`, the app, the five tabs and Run Reports. | Admins, developers and release managers who check impact (in the dashboard, Flow, Agentforce or Claude) but don't edit the inventory. |
 
-Impact checks run in user mode, so a user without read access to these objects gets an error or empty results, not someone else's data.
+Impact checks, the record page components and Boundary Search run in user mode, so a user without read access to these objects gets an error or empty results, not someone else's data. Writes from the New/Edit Object Mapping screen also run in user mode, so a user with only **Boundary Application User** cannot create, edit or delete mappings. Apex tests prove both with `System.runAs`.
+
+## Testing
+
+```bash
+# Apex: every test class, with per-class coverage
+sf apex run test --test-level RunLocalTests --code-coverage --result-format human --wait 20 --target-org my-org
+
+# Check-only deploy of the package source with tests (leave out the MCP server and External Client App folders)
+sf project deploy validate --test-level RunLocalTests --target-org my-org \
+  --source-dir force-app/main/default/applications --source-dir force-app/main/default/aura \
+  --source-dir force-app/main/default/classes --source-dir force-app/main/default/flexipages \
+  --source-dir force-app/main/default/layouts --source-dir force-app/main/default/lwc \
+  --source-dir force-app/main/default/objects --source-dir force-app/main/default/permissionsets \
+  --source-dir force-app/main/default/reportTypes --source-dir force-app/main/default/reports \
+  --source-dir force-app/main/default/tabs
+
+# LWC Jest tests (run npm install once first)
+npm run test:unit
+```
+
+Apex tests build their data with `TestDataFactory`, which reads picklist values from the field describe. They cover positive, negative and bulk (251 record) cases, the three REST outcomes, the invocable action, duplicate protection, and read-only and no-access users with `System.runAs`.
 
 ## Known issues
 
 - **Salesforce Hosted MCP Servers are in beta.** Setup screens, behavior and availability may change.
 - **The claude.ai custom connector has had OAuth and tool-invocation bugs** with Salesforce Hosted MCP: failed sign-ins, or the tool not being called. Claude Code (`claude mcp add` above) has been the more reliable fallback.
 - **The MCP server definition may not persist through a metadata deploy.** `BoundaryApplicationTrackerMCP` contains only a label and description, and the tool configuration isn't in source. Expect to add the tool and activate the server in Setup (step 2 above).
-- **No Apex tests yet,** so the source can't be deployed to production. See [Roadmap](#roadmap).
+- **The new record pages are the desktop org default only.** Phones keep the system default page until you activate them for phone (see [Manual setup steps](#manual-setup-steps)).
+- **Boundary Search matches API names, not labels,** because only API names are stored on the mappings.
 
 ## Roadmap
 
@@ -376,7 +470,6 @@ These are ideas only. **None of them is built.**
 - **Bulk setup wizard** for entering many applications and mappings at once.
 - **Agentforce topic wiring** so an Agentforce agent calls the impact action automatically before suggesting metadata changes.
 - **JIRA integration** to attach impact results to change tickets.
-- **Apex test coverage** for all classes, which production deploys and a packaged release require.
 
 ## Contributing
 
