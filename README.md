@@ -20,6 +20,7 @@ Know which external systems depend on a Salesforce object or field before you ch
 - [Dependencies by Object and Field report](#dependencies-by-object-and-field-report)
 - [Asking Claude via the Salesforce Hosted MCP Server](#asking-claude-via-the-salesforce-hosted-mcp-server)
 - [Architecture](#architecture)
+- [Metadata reference](#metadata-reference)
 - [Installation](#installation)
 - [Manual setup steps](#manual-setup-steps)
 - [Permission sets](#permission-sets)
@@ -51,7 +52,7 @@ Boundary Application Tracker gives you one place to record which external system
 
 ## Screenshots
 
-> The images below are placeholders until real screenshots are added. Each file in [`docs/screenshots/`](docs/screenshots/) can be replaced with a real PNG of the same name.
+> The images below are placeholders until real screenshots are added. Each file in [`docs/screenshots/`](docs/screenshots/) can be replaced with a real PNG of the same name. There are no screenshots yet of the new record pages, the Boundary Search tab or the report.
 
 **Boundary Impact Dashboard.** The network graph (left) puts the selected object at the center, with connected applications colored by criticality and edges styled by data direction. The impact panel (right) lists the same applications with owners, sync frequency and last-validated date.
 
@@ -129,7 +130,7 @@ A specific field that an Object Mapping depends on. Auto-number name `FM-{0000}`
 | `Object_Mapping__c`             | Master-Detail (Object Mapping) | The object-level mapping this field belongs to.                                       |
 | `Field_API_Name__c`             | Text(255) (required)           | API name of the Salesforce field, for example `Email` or `Legacy_Customer_Number__c`. |
 | `Object_API_Name__c`            | Formula (Text)                 | Copied from the parent Object Mapping for list views and layouts.                     |
-| `Is_Critical__c`                | Checkbox                       | Deleting this field or changing its type would break the integration.                 |
+| `Is_Critical__c`                | Checkbox (default checked)     | Deleting this field or changing its type would break the integration.                 |
 | `External_System_Field_Name__c` | Text(255)                      | What the field is called in the external system. For readers only.                    |
 | `Notes__c`                      | Long Text Area                 | Transformation logic, quirks, edge cases.                                             |
 
@@ -156,7 +157,7 @@ All writes run in user mode (`AccessLevel.USER_MODE` / `WITH USER_MODE`), so the
 
 ## Impact checking
 
-There are three entry points. All of them call the same shared query class, `BoundaryImpactQueryService.findBoundaryMappings(objectApiName, fieldApiName)`, so they always agree on what counts as "connected".
+There are three entry points. All of them call the same shared query class, `BoundaryImpactQueryService.findBoundaryMappings(objectApiName, fieldApiName)`, so they always agree on what counts as "connected". A bulk version answers any number of requests with one SOQL query, which the invocable action uses so a Flow can send many requests at once. Boundary Search uses the same class.
 
 - **Object-level check** (no field): returns every Object Mapping for the object.
 - **Field-level check:** returns only Object Mappings that have a Field Mapping for that field, one row per matching Field Mapping, including the **Is Critical** flag.
@@ -286,6 +287,192 @@ All metadata lives in `force-app/main/default`.
 | Permission sets          | `Boundary_Applications_Admin`, `Boundary_Application_User`                                                         | See [Permission sets](#permission-sets).                                                                                                                            |
 | External Client App      | `Boundary_Application_Tracker_MCP_Client` (plus its OAuth settings and policy files)                               | OAuth client for AI assistants connecting through the Hosted MCP Server. PKCE required, no consumer secret, self-authorized users, scopes `MCP` and `RefreshToken`. |
 | MCP Server Definition    | `BoundaryApplicationTrackerMCP`                                                                                    | Label and description for the custom MCP server. The tool itself is added in Setup.                                                                                 |
+
+Every item above is described in detail in the [Metadata reference](#metadata-reference).
+
+## Metadata reference
+
+What each piece of metadata in `force-app/main/default` contains. Field definitions and picklist values are in [Data model](#data-model).
+
+### Project structure
+
+```text
+force-app/main/default/
+  applications/        Boundary_Application_Tracker (Lightning app)
+  aura/                ObjectMappingNewOverride (New/Edit override wrapper)
+  classes/             9 Apex classes, 9 test classes, TestDataFactory
+  externalClientApps/  Boundary_Application_Tracker_MCP_Client (plus extlClntApp* OAuth folders)
+  flexipages/          2 App Pages, 3 Lightning record pages
+  layouts/             3 page layouts
+  lwc/                 8 Lightning web components, each with __tests__ Jest tests
+  mcpServerDefinitions/ BoundaryApplicationTrackerMCP
+  objects/             3 custom objects with fields, compact layouts and list views
+  permissionsets/      Boundary_Applications_Admin, Boundary_Application_User
+  reportTypes/         Boundary_Apps_with_Object_and_Field_Mappings
+  reports/             Boundary_Tracker_Reports folder and its report
+  tabs/                5 tabs
+scripts/apex/          seed-sample-data.apex, delete-sample-data.apex
+```
+
+### Custom objects
+
+| Object                    | Name field                                    | Sharing (internal and external) | Compact layout                 | Action overrides                                                                                                               | Reports, search, history |
+| ------------------------- | --------------------------------------------- | ------------------------------- | ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------ | ------------------------ |
+| `Boundary_Application__c` | Application Name (Text)                       | Read/Write                      | `Boundary_Application_Compact` | View (desktop): `Boundary_Application_Record_Page`                                                                             | On, on, off              |
+| `Object_Mapping__c`       | Object Mapping Name (Auto Number `OM-{0000}`) | Controlled by Parent            | `Object_Mapping_Compact`       | New and Edit (desktop and phone): Lightning component `ObjectMappingNewOverride`. View (desktop): `Object_Mapping_Record_Page` | On, on, off              |
+| `Field_Mapping__c`        | Field Mapping Name (Auto Number `FM-{0000}`)  | Controlled by Parent            | `Field_Mapping_Compact`        | View (desktop): `Field_Mapping_Record_Page`                                                                                    | On, on, off              |
+
+Relationships: `Object_Mapping__c.Boundary_Application__c` is a master-detail with child relationship `Object_Mappings__r`. `Field_Mapping__c.Object_Mapping__c` is a master-detail with child relationship `Field_Mappings__r`. Neither can be reparented. The three User lookups on Boundary Application (`Technical_Owner__c`, `Business_Owner__c`, `Integration_User__c`) use the Set Null delete constraint.
+
+`Field_Mapping__c.Is_Critical__c` defaults to **checked** in the field metadata. The New/Edit Object Mapping screen sends `false` explicitly, so mappings created there start unchecked, while a Field Mapping created with the standard New button starts checked.
+
+### Page layouts
+
+| Layout                      | Information section, left column                                                           | Information section, right column                                                                            | Related list (columns, sort)                                                                                           |
+| --------------------------- | ------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------- |
+| Boundary Application Layout | Name, Application Type, Integration Pattern, Direction, Criticality, Status (all required) | Owner, Technical Owner, Business Owner, Integration User, Critical External Id Dependent, Documentation Link | **Object Mappings**: Name, Object API Name, Operation, Sync Frequency, Last Validated Date. Sorted by Object API Name. |
+| Object Mapping Layout       | Boundary Application, Object API Name, Operation (required), Name (read-only)              | Sync Frequency, Last Validated Date                                                                          | **Field Mappings**: Name, Field API Name, Is Critical, External System Field Name. Sorted by Field API Name.           |
+| Field Mapping Layout        | Name (read-only), Field API Name, Object Mapping (required)                                | Object API Name (read-only formula), Is Critical, External System Field Name, Notes                          | None. Sibling Field Mappings are shown by a component on the record page.                                              |
+
+Each layout also has a System Information section (Created By, Last Modified By). On the Lightning record pages, the layouts supply the related lists shown by the Related List container, and the layout's field list is replaced by the page's own Field Section.
+
+### Compact layouts
+
+Compact layouts drive the highlights panel on mobile and the hover cards on lookups.
+
+| Compact layout                 | Fields                                                                           |
+| ------------------------------ | -------------------------------------------------------------------------------- |
+| `Boundary_Application_Compact` | Name, Criticality, Status, Application Type, Technical Owner, Business Owner     |
+| `Object_Mapping_Compact`       | Name, Boundary Application, Object API Name, Sync Frequency, Last Validated Date |
+| `Field_Mapping_Compact`        | Name, Field API Name, Object API Name, Is Critical, Object Mapping               |
+
+`Operation__c` is not in `Object_Mapping_Compact`: Salesforce does not allow multi-select picklists in compact layouts.
+
+### Lightning pages
+
+The three record pages use the `flexipage:recordHomeTemplateDesktop` template: a header, a main region with a tab set (Related and Details), and a sidebar. The header holds a Dynamic Highlights Panel with Edit and Delete actions.
+
+| Page                                    | Type        | Highlights panel fields                                                                     | Related tab                                                                                      | Details tab (two columns)                                                                                                                                                                 | Sidebar               | Opens on                                                |
+| --------------------------------------- | ----------- | ------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------- | ------------------------------------------------------- |
+| `Boundary_Application_Record_Page`      | Record page | Name; Criticality, Status, Application Type, Technical Owner, Business Owner                | Related List container (Object Mappings) and `boundaryRelatedFieldMappings` (All Field Mappings) | Name, Application Type, Integration Pattern, Direction, Criticality, Status, Technical Owner, Business Owner, Integration User, Critical External Id Dependent, Documentation Link, Owner | Empty                 | Related                                                 |
+| `Object_Mapping_Record_Page`            | Record page | Name; Boundary Application, Object API Name, Operation, Sync Frequency, Last Validated Date | Related List container (Field Mappings)                                                          | Name, Boundary Application, Object API Name, Operation, Sync Frequency, Last Validated Date                                                                                               | `boundaryParentChain` | Related                                                 |
+| `Field_Mapping_Record_Page`             | Record page | Name; Field API Name, Object API Name, Is Critical, Object Mapping                          | `boundaryRelatedFieldMappings` (sibling Field Mappings)                                          | Name, Object Mapping, Field API Name, Object API Name, Is Critical, External System Field Name, Notes                                                                                     | `boundaryParentChain` | Details                                                 |
+| `Boundary_Application_Impact_Dashboard` | App page    | Not applicable                                                                              | Not applicable                                                                                   | Not applicable                                                                                                                                                                            | Not applicable        | `boundaryImpactDashboard` with default object `Account` |
+| `Boundary_Search`                       | App page    | Not applicable                                                                              | Not applicable                                                                                   | Not applicable                                                                                                                                                                            | Not applicable        | `boundarySearch`                                        |
+
+The Activities panel the page generator adds by default was removed, because activities are turned off on all three objects. Both App Pages use the `flexipage:appHomeTemplateHeaderTwoColumnsLeftSidebar` template with their component in the first region.
+
+### Tabs and the Lightning app
+
+| Tab                         | Type           | Shows                                   | Icon                |
+| --------------------------- | -------------- | --------------------------------------- | ------------------- |
+| `Boundary_Impact_Dashboard` | Lightning page | `Boundary_Application_Impact_Dashboard` | Custom68: Globe     |
+| `Boundary_Search`           | Lightning page | `Boundary_Search`                       | Custom39: Telescope |
+| `Boundary_Application__c`   | Custom object  | Boundary Applications                   | Custom21: Computer  |
+| `Object_Mapping__c`         | Custom object  | Object Mappings                         | Custom67: Gears     |
+| `Field_Mapping__c`          | Custom object  | Field Mappings                          | Custom19: Wrench    |
+
+The **Boundary Application Tracker** app (`Boundary_Application_Tracker`) is a Lightning app with standard navigation for desktop (form factor Large). Its tabs, in order: Boundary Impact Dashboard, Boundary Search, Boundary Applications, Object Mappings, Field Mappings.
+
+### List views
+
+| Object               | List view (label)                         | Shows           | Columns                                                                                                                                                                            |
+| -------------------- | ----------------------------------------- | --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Boundary Application | `All` (All Applications)                  | My records only | Name, Application Type, Criticality, Direction, Integration Pattern, Status, Technical Owner, Business Owner, Critical External Id Dependent, Integration User, Documentation Link |
+| Object Mapping       | `All_Objects` (All Objects)               | All records     | Name, Object API Name, Boundary Application, Operation, Sync Frequency                                                                                                             |
+| Field Mapping        | `All_Fields_Mapping` (All Fields Mapping) | All records     | Name, Object Mapping, Object API Name, Field API Name, Is Critical, External System Field Name, Notes                                                                              |
+
+### Report type and report
+
+**Report type** `Boundary_Apps_with_Object_and_Field_Mappings`, label _Boundary Apps with Object and Field Maps_, category Other Reports, deployed.
+
+| Object in the chain  | Join                                             | Fields available (checked by default in bold)                                                                                                                |
+| -------------------- | ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Boundary Application | Primary object                                   | **Name**, **Criticality**, **Status**, **Application Type**, Integration Pattern, Direction, Critical External Id Dependent, Technical Owner, Business Owner |
+| Object Mapping       | Each application **must have** at least one      | **Name**, **Object API Name**, **Operation**, **Sync Frequency**, Last Validated Date                                                                        |
+| Field Mapping        | Each Object Mapping **may or may not have** them | **Name**, **Field API Name**, **Is Critical**, External System Field Name                                                                                    |
+
+**Report** `Dependencies_by_Object_and_Field` (_Dependencies by Object and Field_) in the folder `Boundary_Tracker_Reports` (_Boundary Tracker Reports_).
+
+| Setting      | Value                                                                                                      |
+| ------------ | ---------------------------------------------------------------------------------------------------------- |
+| Format       | Summary, with details, subtotals and grand total                                                           |
+| Groupings    | 1. Object Mapping: Object API Name (ascending). 2. Field Mapping: Field API Name (ascending)               |
+| Columns      | Application Name, Criticality, Status, Operation, Sync Frequency, Is Critical, Field Mapping Name          |
+| Filters      | Object API Name contains (blank). Field API Name contains (blank). Both editable when you run the report.  |
+| Time frame   | Last Validated Date, All Time. Without this, Salesforce defaults the report to the current fiscal quarter. |
+| Scope        | All records the running user can see                                                                       |
+| Folder share | View access for the All Internal Users group                                                               |
+
+### Permission sets in detail
+
+| Grant                                                                                                                                                                             | Boundary Applications Admin | Boundary Application User |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------- | ------------------------- |
+| Boundary Application object                                                                                                                                                       | Create, Read, Edit, Delete  | Read                      |
+| Object Mapping object                                                                                                                                                             | Create, Read, Edit, Delete  | Read                      |
+| Field Mapping object                                                                                                                                                              | Create, Read, Edit, Delete  | Read                      |
+| View All, Modify All                                                                                                                                                              | No                          | No                        |
+| Boundary Application: Technical Owner, Business Owner, Integration User, Critical External Id Dependent, Documentation Link                                                       | Edit                        | Read                      |
+| Object Mapping: Sync Frequency, Last Validated Date                                                                                                                               | Edit                        | Read                      |
+| Field Mapping: Is Critical, External System Field Name, Notes                                                                                                                     | Edit                        | Read                      |
+| Field Mapping: Object API Name (formula)                                                                                                                                          | Read                        | Read                      |
+| Apex: `BoundaryImpactController`, `BoundaryImpactService`, `BoundaryImpactMcpResource`, `BoundaryImpactQueryService`, `BoundaryRelatedDataController`, `BoundarySearchController` | Yes                         | Yes                       |
+| Apex: `ObjectMappingCreatorController`, `FieldMappingCreatorController`, `SchemaDiscoveryService`                                                                                 | Yes                         | No                        |
+| App: Boundary Application Tracker                                                                                                                                                 | Visible                     | Visible                   |
+| Tabs: all five                                                                                                                                                                    | Visible                     | Visible                   |
+| User permission: Run Reports                                                                                                                                                      | Yes                         | Yes                       |
+
+Required fields (the five required picklists and Name on Boundary Application, Object API Name and Operation on Object Mapping, Field API Name on Field Mapping, and both master-detail fields) don't appear in the permission sets. Salesforce doesn't allow field-level security on required fields; access to them follows object access.
+
+### Apex classes in detail
+
+Every class is `with sharing` (the two `global` classes are `global with sharing`), uses API version 66.0, and queries with `WITH USER_MODE` or `AccessLevel.USER_MODE`.
+
+| Class                            | Entry points                                                                                                                                                                                          |
+| -------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `BoundaryImpactQueryService`     | `findBoundaryMappings(String objectApiName, String fieldApiName)`; bulk `findBoundaryMappings(List<ImpactRequest>)`, one query for all requests; `searchDependencies(SearchCriteria)`, 500-row limit. |
+| `BoundaryImpactService`          | `@InvocableMethod` **Check Boundary Application Impact**: `checkBoundaryApplicationImpact(List<Request>)` returns `List<Response>`.                                                                   |
+| `BoundaryImpactMcpResource`      | `@RestResource(urlMapping='/boundaryImpact/*')`, `@HttpGet checkImpact()`. Status codes 200, 400, 403 and 500.                                                                                        |
+| `BoundaryImpactController`       | `@AuraEnabled(cacheable=true)`: `getBoundaryImpact(objectApiName, fieldApiName)`, `getTrackedObjectApiNames()`.                                                                                       |
+| `BoundaryRelatedDataController`  | `@AuraEnabled(cacheable=true) getRelatedFieldMappings(Id recordId)`. Accepts a Boundary Application, Object Mapping or Field Mapping Id. 1,000-row limit.                                             |
+| `BoundarySearchController`       | `@AuraEnabled(cacheable=true) searchDependencies(objectName, fieldName, criticality, status, criticalOnly)`.                                                                                          |
+| `ObjectMappingCreatorController` | `getBoundaryApplications()` (cacheable), `getObjectMappingForEdit(Id)`, `createObjectMapping(Object_Mapping__c)`, `updateObjectMapping(Object_Mapping__c)`.                                           |
+| `FieldMappingCreatorController`  | `createFieldMappings(List<Field_Mapping__c>)`, `deleteFieldMappings(List<Id>)`.                                                                                                                       |
+| `SchemaDiscoveryService`         | `@AuraEnabled(cacheable=true)`: `getTrackableObjects()`, `getFieldsForObject(String objectApiName)`.                                                                                                  |
+
+Every `@AuraEnabled` method returns errors as an `AuraHandledException` with a plain message.
+
+### Lightning web components in detail
+
+| Component                      | Targets                                            | Public properties                                                              | Data access                                                                                                                                                            |
+| ------------------------------ | -------------------------------------------------- | ------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `boundaryImpactDashboard`      | App, Record, Home pages                            | `objectApiName`, `fieldApiName`                                                | None (passes them to its two children)                                                                                                                                 |
+| `boundaryImpactPanel`          | App, Record, Home pages, Flow screens, Utility bar | `recordId`, `objectApiName`, `fieldApiName`                                    | Wire: `BoundaryImpactController.getBoundaryImpact`, `getTrackedObjectApiNames`; LDS `getRecordUi`                                                                      |
+| `boundaryNetworkGraph`         | App, Record, Home pages, Flow screens              | `recordId`, `objectApiName`, `fieldApiName`                                    | Same as the panel                                                                                                                                                      |
+| `boundaryRelatedFieldMappings` | Record pages for the three tracker objects         | `recordId`                                                                     | Wire: `BoundaryRelatedDataController.getRelatedFieldMappings`; `refreshApex` for the refresh button                                                                    |
+| `boundaryParentChain`          | Record pages for Object Mapping and Field Mapping  | `recordId`, `objectApiName`                                                    | LDS `getRecord` with spanning `optionalFields`; no Apex                                                                                                                |
+| `boundarySearch`               | App page                                           | None                                                                           | Imperative `BoundarySearchController.searchDependencies` (300 ms debounce); LDS `getObjectInfo` and `getPicklistValues` for the filters                                |
+| `objectMappingCreator`         | Not exposed                                        | Methods `initialize()`, `showInitializationTimeoutError()`; property `isReady` | Imperative calls to `SchemaDiscoveryService`, `ObjectMappingCreatorController`, `FieldMappingCreatorController`; LDS `getRecord`, `getObjectInfo`, `getPicklistValues` |
+| `schemaOptionPicker`           | Not exposed                                        | `label`, `placeholder`, `required`, `disabled`, `options`, `value`             | None; fires a `change` event                                                                                                                                           |
+
+All templates use `lwc:if`, `lwc:elseif` and `lwc:else`.
+
+### Tests
+
+| Apex test class                      | Test methods | Jest test file                         | Tests  |
+| ------------------------------------ | ------------ | -------------------------------------- | ------ |
+| `BoundaryImpactQueryServiceTest`     | 16           | `boundaryImpactDashboard.test.js`      | 1      |
+| `BoundaryImpactServiceTest`          | 5            | `boundaryImpactPanel.test.js`          | 7      |
+| `BoundaryImpactMcpResourceTest`      | 11           | `boundaryNetworkGraph.test.js`         | 8      |
+| `BoundaryImpactControllerTest`       | 7            | `boundaryRelatedFieldMappings.test.js` | 7      |
+| `BoundaryRelatedDataControllerTest`  | 10           | `boundaryParentChain.test.js`          | 6      |
+| `BoundarySearchControllerTest`       | 19           | `boundarySearch.test.js`               | 12     |
+| `ObjectMappingCreatorControllerTest` | 13           | `objectMappingCreator.test.js`         | 14     |
+| `FieldMappingCreatorControllerTest`  | 11           | `schemaOptionPicker.test.js`           | 8      |
+| `SchemaDiscoveryServiceTest`         | 8            |                                        |        |
+| **Total**                            | **100**      |                                        | **63** |
+
+`TestDataFactory` (`@isTest`) creates the test records and test users (Minimum Access profile, with or without a tracker permission set).
 
 ## Installation
 
@@ -462,6 +649,8 @@ Apex tests build their data with `TestDataFactory`, which reads picklist values 
 - **The MCP server definition may not persist through a metadata deploy.** `BoundaryApplicationTrackerMCP` contains only a label and description, and the tool configuration isn't in source. Expect to add the tool and activate the server in Setup (step 2 above).
 - **The new record pages are the desktop org default only.** Phones keep the system default page until you activate them for phone (see [Manual setup steps](#manual-setup-steps)).
 - **Boundary Search matches API names, not labels,** because only API names are stored on the mappings.
+- **The Boundary Applications list view `All` is labelled "All Applications" but shows only your own records** (its filter scope is Mine). Change the filter in the list view, or in `All.listView-meta.xml`, if you want every record.
+- **The impact panel and network graph use the `getRecordUi` wire adapter.** Check whether it is deprecated in your release before relying on it long term.
 
 ## Roadmap
 
