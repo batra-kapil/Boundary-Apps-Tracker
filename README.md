@@ -2,9 +2,13 @@
 
 Know which external systems depend on a Salesforce object or field before you change it.
 
+Boundary Application Tracker is open source and free forever. Install it from the source in this GitHub repository.
+
 > **Using the app?** Start with the [user guide](docs/USER_GUIDE.md). This README covers installation, setup, metadata and testing.
 
-![Unlocked package](https://img.shields.io/badge/Salesforce-Unlocked%20Package-00A1E0?logo=salesforce&logoColor=white)
+![Open source](https://img.shields.io/badge/Open%20source-free%20forever-2EA44F)
+![License: MIT](https://img.shields.io/badge/License-MIT-yellow)
+![Salesforce](https://img.shields.io/badge/Salesforce-deploy%20from%20source-00A1E0?logo=salesforce&logoColor=white)
 ![API version 66.0](https://img.shields.io/badge/API%20version-66.0-blue)
 ![Lightning Web Components](https://img.shields.io/badge/UI-LWC%20%2B%20Aura-0070D2)
 ![MCP](https://img.shields.io/badge/Claude-Salesforce%20Hosted%20MCP-D97757)
@@ -27,8 +31,6 @@ Know which external systems depend on a Salesforce object or field before you ch
 - [Manual setup steps](#manual-setup-steps)
 - [Permission sets](#permission-sets)
 - [Testing](#testing)
-- [Known issues](#known-issues)
-- [Roadmap](#roadmap)
 - [Contributing](#contributing)
 - [License](#license)
 
@@ -53,8 +55,6 @@ Boundary Application Tracker gives you one place to record which external system
 > **Scope:** the tracker reports **known** impact only, based on the records your team has entered. It does not discover integrations, monitor schema changes, send alerts or block deployments. An empty result means "nothing recorded", not "nothing depends on this".
 
 ## Screenshots
-
-> The images below are placeholders until real screenshots are added. Each file in [`docs/screenshots/`](docs/screenshots/) can be replaced with a real PNG of the same name. There are no screenshots yet of the new record pages, the Boundary Search tab or the report.
 
 **Boundary Impact Dashboard.** The network graph (left) puts the selected object at the center, with connected applications colored by criticality and edges styled by data direction. The impact panel (right) lists the same applications with owners, sync frequency and last-validated date.
 
@@ -219,7 +219,7 @@ The report lives in the public **Boundary Tracker Reports** folder (shared read-
 
 ## Asking Claude via the Salesforce Hosted MCP Server
 
-Salesforce Hosted MCP Servers (beta) let you expose selected Salesforce capabilities as MCP tools to external AI clients. This project exposes the **Check Boundary Application Impact** invocable action as a tool. Claude can then answer impact questions against your live tracker data.
+Salesforce Hosted MCP Servers let you expose selected Salesforce capabilities as MCP tools to external AI clients. This project exposes the **Check Boundary Application Impact** invocable action as a tool. Claude can then answer impact questions against your live tracker data.
 
 **How a request flows**
 
@@ -481,7 +481,7 @@ All templates use `lwc:if`, `lwc:elseif` and `lwc:else`.
 ### Prerequisites
 
 - [Salesforce CLI](https://developer.salesforce.com/tools/salesforcecli) (`sf`).
-- A Developer Edition org, sandbox or scratch org with Lightning Experience. To use the Claude integration, the org needs access to the Salesforce Hosted MCP Server beta.
+- A Developer Edition org, sandbox or scratch org with Lightning Experience. To use the Claude integration, the org needs access to Salesforce Hosted MCP Servers.
 - Permission to deploy metadata (Modify All Data or Customize Application).
 
 > Every Apex class has a test class. A check-only deploy of the package source with `RunLocalTests` passed in a Developer Edition org (100 test methods, every class at 90% coverage or more). See [Testing](#testing).
@@ -499,7 +499,7 @@ sf org login web --alias my-org
 sf project deploy start --source-dir force-app --target-org my-org
 ```
 
-If your org doesn't have the Hosted MCP Server beta, or your user can't deploy External Client Apps, deploy without those components and set them up by hand later:
+If your org doesn't have Hosted MCP Servers, or your user can't deploy External Client Apps, deploy without those components and set them up by hand later:
 
 ```bash
 sf project deploy start --target-org my-org \
@@ -526,7 +526,7 @@ sf org assign permset --name Boundary_Applications_Admin --target-org my-org
 sf org assign permset --name Boundary_Application_User --target-org my-org
 ```
 
-### Sample data
+### Sample data (optional)
 
 `scripts/apex/seed-sample-data.apex` creates three Boundary Applications (Northwind ERP, Brightwave Marketing Automation and Summit Data Warehouse), 8 Object Mappings and 22 Field Mappings on Account, Contact, Opportunity and Case, using only standard fields. One mapping (Summit Data Warehouse on Account) has no Field Mappings, to show an object-level dependency. You become the technical and business owner.
 
@@ -539,10 +539,6 @@ The script is safe to run again: it replaces only the three sample applications,
 ```bash
 sf apex run --file scripts/apex/delete-sample-data.apex --target-org my-org
 ```
-
-### Package version
-
-Package version coming soon. Deploy from source for now.
 
 ## Manual setup steps
 
@@ -560,7 +556,7 @@ The object metadata already sets `ObjectMappingNewOverride` as the New and Edit 
 
 ### 2. Create and activate the custom MCP server
 
-1. In **Setup**, search for **MCP Servers** (beta).
+1. In **Setup**, search for **MCP Servers**.
 2. Open the **Boundary Application Tracker MCP** server if the deploy created it. Otherwise create a new custom server with that name.
 3. Add a tool of type **Apex action** and select **Check Boundary Application Impact** (`BoundaryImpactService`).
 4. Enter a tool description of 250 characters or fewer. For example (228 characters):
@@ -644,24 +640,6 @@ npm run test:unit
 
 Apex tests build their data with `TestDataFactory`, which reads picklist values from the field describe. They cover positive, negative and bulk (251 record) cases, the three REST outcomes, the invocable action, duplicate protection, and read-only and no-access users with `System.runAs`.
 
-## Known issues
-
-- **Salesforce Hosted MCP Servers are in beta.** Setup screens, behavior and availability may change.
-- **The claude.ai custom connector has had OAuth and tool-invocation bugs** with Salesforce Hosted MCP: failed sign-ins, or the tool not being called. Claude Code (`claude mcp add` above) has been the more reliable fallback.
-- **The MCP server definition may not persist through a metadata deploy.** `BoundaryApplicationTrackerMCP` contains only a label and description, and the tool configuration isn't in source. Expect to add the tool and activate the server in Setup (step 2 above).
-- **The new record pages are the desktop org default only.** Phones keep the system default page until you activate them for phone (see [Manual setup steps](#manual-setup-steps)).
-- **Boundary Search matches API names, not labels,** because only API names are stored on the mappings.
-- **The Boundary Applications list view `All` is labelled "All Applications" but shows only your own records** (its filter scope is Mine). Change the filter in the list view, or in `All.listView-meta.xml`, if you want every record.
-- **The impact panel and network graph use the `getRecordUi` wire adapter.** Check whether it is deprecated in your release before relying on it long term.
-
-## Roadmap
-
-These are ideas only. **None of them is built.**
-
-- **Bulk setup wizard** for entering many applications and mappings at once.
-- **Agentforce topic wiring** so an Agentforce agent calls the impact action automatically before suggesting metadata changes.
-- **JIRA integration** to attach impact results to change tickets.
-
 ## Contributing
 
 Issues and pull requests are welcome.
@@ -674,4 +652,4 @@ Issues and pull requests are welcome.
 
 ## License
 
-Released under the [MIT License](LICENSE).
+Boundary Application Tracker is open source and free forever, released under the [MIT License](LICENSE).
