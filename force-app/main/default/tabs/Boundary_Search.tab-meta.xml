@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<CustomTab xmlns="http://soap.sforce.com/2006/04/metadata">
+    <description
+  >Search which Boundary Applications depend on an object or field.</description>
+    <flexiPage>Boundary_Search</flexiPage>
+    <label>Boundary Search</label>
+    <motif>Custom39: Telescope</motif>
+</CustomTab>

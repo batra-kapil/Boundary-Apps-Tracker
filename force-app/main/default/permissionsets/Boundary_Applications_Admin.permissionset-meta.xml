@@ -25,6 +25,10 @@
         <enabled>true</enabled>
     </classAccesses>
     <classAccesses>
+        <apexClass>BoundarySearchController</apexClass>
+        <enabled>true</enabled>
+    </classAccesses>
+    <classAccesses>
         <apexClass>FieldMappingCreatorController</apexClass>
         <enabled>true</enabled>
     </classAccesses>
@@ -131,6 +135,10 @@
     </tabSettings>
     <tabSettings>
         <tab>Boundary_Impact_Dashboard</tab>
+        <visibility>Visible</visibility>
+    </tabSettings>
+    <tabSettings>
+        <tab>Boundary_Search</tab>
         <visibility>Visible</visibility>
     </tabSettings>
     <tabSettings>

@@ -24,6 +24,10 @@
         <apexClass>BoundaryRelatedDataController</apexClass>
         <enabled>true</enabled>
     </classAccesses>
+    <classAccesses>
+        <apexClass>BoundarySearchController</apexClass>
+        <enabled>true</enabled>
+    </classAccesses>
     <description
   >Read-only access to Boundary Application, Object Mapping, and Field Mapping records and fields, plus the tracker&apos;s Apex classes, tabs, and app. No create, edit, or delete. Assign to users who browse the inventory but should not change it.</description>
     <fieldPermissions>
@@ -119,6 +123,10 @@
     </tabSettings>
     <tabSettings>
         <tab>Boundary_Impact_Dashboard</tab>
+        <visibility>Visible</visibility>
+    </tabSettings>
+    <tabSettings>
+        <tab>Boundary_Search</tab>
         <visibility>Visible</visibility>
     </tabSettings>
     <tabSettings>
