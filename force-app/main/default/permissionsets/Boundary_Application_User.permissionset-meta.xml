@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="UTF-8"?>
+<?xml version="1.0" encoding="UTF-8" ?>
 <PermissionSet xmlns="http://soap.sforce.com/2006/04/metadata">
     <applicationVisibilities>
         <application>Boundary_Application_Tracker</application>
@@ -20,7 +20,12 @@
         <apexClass>BoundaryImpactService</apexClass>
         <enabled>true</enabled>
     </classAccesses>
-    <description>Read-only access to Boundary Application, Object Mapping, and Field Mapping records and fields, plus the tracker&apos;s Apex classes, tabs, and app. No create, edit, or delete. Assign to users who browse the inventory but should not change it.</description>
+    <classAccesses>
+        <apexClass>BoundaryRelatedDataController</apexClass>
+        <enabled>true</enabled>
+    </classAccesses>
+    <description
+  >Read-only access to Boundary Application, Object Mapping, and Field Mapping records and fields, plus the tracker&apos;s Apex classes, tabs, and app. No create, edit, or delete. Assign to users who browse the inventory but should not change it.</description>
     <fieldPermissions>
         <editable>false</editable>
         <field>Boundary_Application__c.Business_Owner__c</field>

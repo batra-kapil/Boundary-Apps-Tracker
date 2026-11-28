@@ -1,0 +1,69 @@
+<template>
+  <lightning-card title="Dependency Chain" icon-name="standard:hierarchy">
+    <div class="slds-p-horizontal_medium">
+      <template lwc:if={isLoading}>
+        <div class="slds-is-relative slds-p-around_large">
+          <lightning-spinner
+            alternative-text="Loading parent records"
+            size="small"
+          ></lightning-spinner>
+        </div>
+      </template>
+      <template lwc:elseif={errorMessage}>
+        <p class="slds-text-color_error" role="alert">{errorMessage}</p>
+      </template>
+      <template lwc:elseif={showNoAccess}>
+        <p class="slds-text-color_weak">
+          You do not have access to the parent records.
+        </p>
+      </template>
+
+      <template lwc:if={objectMapping}>
+        <section class="slds-m-bottom_medium" data-id="object-mapping">
+          <p class="slds-text-title_caps slds-m-bottom_xx-small">
+            Object Mapping
+          </p>
+          <a href={objectMapping.url} class="slds-text-heading_small"
+            >{objectMapping.name}</a
+          >
+          <dl class="slds-list_horizontal slds-wrap slds-m-top_x-small">
+            <dt class="slds-item_label slds-text-color_weak">Object</dt>
+            <dd class="slds-item_detail">{objectMapping.objectApiName}</dd>
+            <dt class="slds-item_label slds-text-color_weak">Operations</dt>
+            <dd class="slds-item_detail">{objectMapping.operation}</dd>
+            <dt class="slds-item_label slds-text-color_weak">Sync Frequency</dt>
+            <dd class="slds-item_detail">{objectMapping.syncFrequency}</dd>
+          </dl>
+        </section>
+      </template>
+
+      <template lwc:if={application}>
+        <section data-id="application">
+          <p class="slds-text-title_caps slds-m-bottom_xx-small">
+            Boundary Application
+          </p>
+          <a href={application.url} class="slds-text-heading_small"
+            >{application.name}</a
+          >
+          <div class="slds-m-top_x-small">
+            <span class={application.criticalityClass}
+              >{application.criticality}</span
+            >
+          </div>
+          <dl class="slds-list_horizontal slds-wrap slds-m-top_x-small">
+            <dt class="slds-item_label slds-text-color_weak">Status</dt>
+            <dd class="slds-item_detail">{application.status}</dd>
+            <dt class="slds-item_label slds-text-color_weak">Type</dt>
+            <dd class="slds-item_detail">{application.type}</dd>
+            <dt class="slds-item_label slds-text-color_weak">
+              Technical Owner
+            </dt>
+            <dd class="slds-item_detail">{application.technicalOwner}</dd>
+            <dt class="slds-item_label slds-text-color_weak">Business Owner</dt>
+            <dd class="slds-item_detail">{application.businessOwner}</dd>
+          </dl>
+        </section>
+      </template>
+    </div>
+  </lightning-card>
+</template>

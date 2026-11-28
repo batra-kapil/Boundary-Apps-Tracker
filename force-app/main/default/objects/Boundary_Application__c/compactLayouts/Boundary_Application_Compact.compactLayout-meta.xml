@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<CompactLayout xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Boundary_Application_Compact</fullName>
+    <fields>Name</fields>
+    <fields>Criticality__c</fields>
+    <fields>Status__c</fields>
+    <fields>Application_Type__c</fields>
+    <fields>Technical_Owner__c</fields>
+    <fields>Business_Owner__c</fields>
+    <label>Boundary Application Compact</label>
+</CompactLayout>

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<CompactLayout xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Object_Mapping_Compact</fullName>
+    <fields>Name</fields>
+    <fields>Boundary_Application__c</fields>
+    <fields>Object_API_Name__c</fields>
+    <fields>Sync_Frequency__c</fields>
+    <fields>Last_Validated_Date__c</fields>
+    <label>Object Mapping Compact</label>
+</CompactLayout>
