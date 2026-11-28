@@ -29,6 +29,7 @@ Know which external systems depend on a Salesforce object or field before you ch
 - [Testing](#testing)
 - [Known issues](#known-issues)
 - [Roadmap](#roadmap)
+- [Follow along](#follow-along)
 - [Contributing](#contributing)
 - [License](#license)
 
@@ -54,9 +55,9 @@ Boundary Application Tracker gives you one place to record which external system
 
 ## Screenshots
 
-> The images below are placeholders until real screenshots are added. Each file in [`docs/screenshots/`](docs/screenshots/) can be replaced with a real PNG of the same name. There are no screenshots yet of the new record pages, the Boundary Search tab or the report.
+> The dashboard screenshot is a real capture from a development org with sample data. The remaining screenshots are illustrative previews using sample data. Each file in [`docs/screenshots/`](docs/screenshots/) can be replaced with a real PNG of the same name.
 
-**Boundary Impact Dashboard.** The network graph (left) puts the selected object at the center, with connected applications colored by criticality and edges styled by data direction. The impact panel (right) lists the same applications with owners, sync frequency and last-validated date.
+**Boundary Impact Dashboard.** The network graph (left) puts the selected object at the center, with connected applications colored by criticality and edges styled by data direction; the most critical 12 are shown and a "+N more" node lists the rest. Criticality and direction filters narrow both views. The Boundary Applications panel (right) lists the same applications as expandable rows.
 
 ![Boundary Impact Dashboard](docs/screenshots/01-impact-dashboard.png)
 
@@ -661,6 +662,10 @@ These are ideas only. **None of them is built.**
 - **Bulk setup wizard** for entering many applications and mappings at once.
 - **Agentforce topic wiring** so an Agentforce agent calls the impact action automatically before suggesting metadata changes.
 - **JIRA integration** to attach impact results to change tickets.
+
+## Follow along
+
+If you find this project useful, **[subscribe to SF Bolt on YouTube](https://youtube.com/SalesforceBolt)** for content on AI, Agentforce, LWC and more, and read the blog at **[salesforcebolt.com](https://www.salesforcebolt.com/)**.
 
 ## Contributing
 
