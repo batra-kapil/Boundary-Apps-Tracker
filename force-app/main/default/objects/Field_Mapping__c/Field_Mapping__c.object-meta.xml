@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="UTF-8"?>
+<?xml version="1.0" encoding="UTF-8" ?>
 <CustomObject xmlns="http://soap.sforce.com/2006/04/metadata">
     <actionOverrides>
         <actionName>Accept</actionName>
@@ -132,8 +132,11 @@
     </actionOverrides>
     <actionOverrides>
         <actionName>View</actionName>
+        <comment>Org default Lightning record page for desktop.</comment>
+        <content>Field_Mapping_Record_Page</content>
         <formFactor>Large</formFactor>
-        <type>Default</type>
+        <skipRecordTypeSelect>false</skipRecordTypeSelect>
+        <type>Flexipage</type>
     </actionOverrides>
     <actionOverrides>
         <actionName>View</actionName>
@@ -141,9 +144,10 @@
         <type>Default</type>
     </actionOverrides>
     <allowInChatterGroups>false</allowInChatterGroups>
-    <compactLayoutAssignment>SYSTEM</compactLayoutAssignment>
+    <compactLayoutAssignment>Field_Mapping_Compact</compactLayoutAssignment>
     <deploymentStatus>Deployed</deploymentStatus>
-    <description>Links an Object Mapping to a specific field on that Salesforce object, so an admin or agent can check field-level impact before changing or deleting that field. Each record represents one field that a Boundary Application reads or writes, whether that field is critical to the integration, and what the field is called on the external system&apos;s side.</description>
+    <description
+  >Links an Object Mapping to a specific field on that Salesforce object, so an admin or agent can check field-level impact before changing or deleting that field. Each record represents one field that a Boundary Application reads or writes, whether that field is critical to the integration, and what the field is called on the external system&apos;s side.</description>
     <enableActivities>false</enableActivities>
     <enableBulkApi>true</enableBulkApi>
     <enableFeeds>false</enableFeeds>
@@ -161,7 +165,7 @@
         <type>AutoNumber</type>
     </nameField>
     <pluralLabel>Field Mappings</pluralLabel>
-    <searchLayouts></searchLayouts>
+    <searchLayouts />
     <sharingModel>ControlledByParent</sharingModel>
     <visibility>Public</visibility>
 </CustomObject>

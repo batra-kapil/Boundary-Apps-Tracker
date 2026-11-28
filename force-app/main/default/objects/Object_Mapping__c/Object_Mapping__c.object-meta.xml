@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="UTF-8"?>
+<?xml version="1.0" encoding="UTF-8" ?>
 <CustomObject xmlns="http://soap.sforce.com/2006/04/metadata">
     <actionOverrides>
         <actionName>Accept</actionName>
@@ -140,8 +140,11 @@
     </actionOverrides>
     <actionOverrides>
         <actionName>View</actionName>
+        <comment>Org default Lightning record page for desktop.</comment>
+        <content>Object_Mapping_Record_Page</content>
         <formFactor>Large</formFactor>
-        <type>Default</type>
+        <skipRecordTypeSelect>false</skipRecordTypeSelect>
+        <type>Flexipage</type>
     </actionOverrides>
     <actionOverrides>
         <actionName>View</actionName>
@@ -149,9 +152,10 @@
         <type>Default</type>
     </actionOverrides>
     <allowInChatterGroups>false</allowInChatterGroups>
-    <compactLayoutAssignment>SYSTEM</compactLayoutAssignment>
+    <compactLayoutAssignment>Object_Mapping_Compact</compactLayoutAssignment>
     <deploymentStatus>Deployed</deploymentStatus>
-    <description>Links a Boundary Application to a specific Salesforce object it reads from or writes to. Each record captures which single Salesforce object (for example Account, Opportunity, or a custom object) an external system touches, which CRUD operations it performs on that object, and how often it syncs. An admin should check this object for records matching a given object API name before deleting that object, changing its sharing model, or making other object-level changes.</description>
+    <description
+  >Links a Boundary Application to a specific Salesforce object it reads from or writes to. Each record captures which single Salesforce object (for example Account, Opportunity, or a custom object) an external system touches, which CRUD operations it performs on that object, and how often it syncs. An admin should check this object for records matching a given object API name before deleting that object, changing its sharing model, or making other object-level changes.</description>
     <enableActivities>false</enableActivities>
     <enableBulkApi>true</enableBulkApi>
     <enableFeeds>false</enableFeeds>
@@ -169,7 +173,7 @@
         <type>AutoNumber</type>
     </nameField>
     <pluralLabel>Object Mappings</pluralLabel>
-    <searchLayouts></searchLayouts>
+    <searchLayouts />
     <sharingModel>ControlledByParent</sharingModel>
     <visibility>Public</visibility>
 </CustomObject>

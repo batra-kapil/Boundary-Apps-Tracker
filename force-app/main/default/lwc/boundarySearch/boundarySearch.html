@@ -1,0 +1,123 @@
+<template>
+  <lightning-card title="Boundary Search" icon-name="standard:search">
+    <div class="slds-p-horizontal_medium">
+      <p class="slds-text-body_small slds-text-color_weak slds-m-bottom_small">
+        Find which Boundary Applications depend on a Salesforce object or field.
+        Matches part of the object or field API name, ignoring case. This tool
+        reports recorded dependencies only, not integrations it has discovered.
+      </p>
+
+      <div class="slds-grid slds-wrap slds-gutters_small">
+        <div class="slds-col slds-size_1-of-1 slds-medium-size_1-of-4">
+          <lightning-input
+            type="search"
+            label="Object name"
+            placeholder="e.g. Account"
+            value={objectName}
+            maxlength="255"
+            onchange={handleObjectChange}
+            data-id="object"
+          ></lightning-input>
+        </div>
+        <div class="slds-col slds-size_1-of-1 slds-medium-size_1-of-4">
+          <lightning-input
+            type="search"
+            label="Field name"
+            placeholder="e.g. Industry"
+            value={fieldName}
+            maxlength="255"
+            onchange={handleFieldChange}
+            data-id="field"
+          ></lightning-input>
+        </div>
+        <div class="slds-col slds-size_1-of-2 slds-medium-size_1-of-6">
+          <lightning-combobox
+            label="Criticality"
+            value={criticality}
+            options={criticalityOptions}
+            onchange={handleCriticalityChange}
+            data-id="criticality"
+          ></lightning-combobox>
+        </div>
+        <div class="slds-col slds-size_1-of-2 slds-medium-size_1-of-6">
+          <lightning-combobox
+            label="Status"
+            value={status}
+            options={statusOptions}
+            onchange={handleStatusChange}
+            data-id="status"
+          ></lightning-combobox>
+        </div>
+        <div
+          class="slds-col slds-size_1-of-1 slds-medium-size_1-of-6 slds-align-bottom"
+        >
+          <lightning-input
+            type="checkbox"
+            label="Is Critical only"
+            checked={criticalOnly}
+            onchange={handleCriticalOnlyChange}
+            data-id="critical-only"
+          ></lightning-input>
+          <lightning-button
+            label="Clear"
+            variant="base"
+            onclick={handleClear}
+          ></lightning-button>
+        </div>
+      </div>
+    </div>
+
+    <div class="slds-m-top_medium" aria-live="polite">
+      <template lwc:if={isLoading}>
+        <div class="slds-is-relative slds-p-around_large">
+          <lightning-spinner
+            alternative-text="Searching recorded dependencies"
+            size="small"
+          ></lightning-spinner>
+        </div>
+      </template>
+
+      <template lwc:if={errorMessage}>
+        <p class="slds-p-horizontal_medium slds-text-color_error" role="alert">
+          {errorMessage}
+        </p>
+      </template>
+      <template lwc:elseif={showPrompt}>
+        <p class="slds-p-horizontal_medium slds-text-color_weak">
+          Type an object or field name, or choose a filter, to search recorded
+          dependencies.
+        </p>
+      </template>
+      <template lwc:elseif={showEmptyState}>
+        <div
+          class="slds-p-around_medium slds-text-align_center"
+          data-id="empty-state"
+        >
+          <p class="slds-text-heading_small">No recorded dependency</p>
+          <p class="slds-text-color_weak slds-m-top_x-small">
+            No Boundary Application in the tracker records a dependency that
+            matches this search. This does not prove nothing depends on it: the
+            tracker reports known impact only.
+          </p>
+        </div>
+      </template>
+      <template lwc:elseif={showResults}>
+        <p
+          class="slds-p-horizontal_medium slds-p-bottom_x-small slds-text-body_small slds-text-color_weak"
+          data-id="summary"
+        >
+          {resultSummary}
+        </p>
+        <lightning-datatable
+          key-field="rowKey"
+          data={sortedRows}
+          columns={columns}
+          sorted-by={sortedBy}
+          sorted-direction={sortDirection}
+          onsort={handleSort}
+          hide-checkbox-column
+        ></lightning-datatable>
+      </template>
+    </div>
+  </lightning-card>
+</template>

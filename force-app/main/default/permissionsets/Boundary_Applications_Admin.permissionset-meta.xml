@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="UTF-8"?>
+<?xml version="1.0" encoding="UTF-8" ?>
 <PermissionSet xmlns="http://soap.sforce.com/2006/04/metadata">
     <applicationVisibilities>
         <application>Boundary_Application_Tracker</application>
@@ -21,6 +21,14 @@
         <enabled>true</enabled>
     </classAccesses>
     <classAccesses>
+        <apexClass>BoundaryRelatedDataController</apexClass>
+        <enabled>true</enabled>
+    </classAccesses>
+    <classAccesses>
+        <apexClass>BoundarySearchController</apexClass>
+        <enabled>true</enabled>
+    </classAccesses>
+    <classAccesses>
         <apexClass>FieldMappingCreatorController</apexClass>
         <enabled>true</enabled>
     </classAccesses>
@@ -32,7 +40,8 @@
         <apexClass>SchemaDiscoveryService</apexClass>
         <enabled>true</enabled>
     </classAccesses>
-    <description>Full CRUD and field edit access on Boundary Application, Object Mapping, and Field Mapping records, plus the tracker&apos;s Apex classes, tabs, and app. Assign to admins maintaining the boundary application inventory. Does not grant view-all/modify-all.</description>
+    <description
+  >Full CRUD and field edit access on Boundary Application, Object Mapping, and Field Mapping records, plus the tracker&apos;s Apex classes, tabs, and app. Assign to admins maintaining the boundary application inventory. Does not grant view-all/modify-all.</description>
     <fieldPermissions>
         <editable>true</editable>
         <field>Boundary_Application__c.Business_Owner__c</field>
@@ -129,6 +138,10 @@
         <visibility>Visible</visibility>
     </tabSettings>
     <tabSettings>
+        <tab>Boundary_Search</tab>
+        <visibility>Visible</visibility>
+    </tabSettings>
+    <tabSettings>
         <tab>Field_Mapping__c</tab>
         <visibility>Visible</visibility>
     </tabSettings>
@@ -136,4 +149,8 @@
         <tab>Object_Mapping__c</tab>
         <visibility>Visible</visibility>
     </tabSettings>
+    <userPermissions>
+        <enabled>true</enabled>
+        <name>RunReports</name>
+    </userPermissions>
 </PermissionSet>
